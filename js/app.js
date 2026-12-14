@@ -93,9 +93,9 @@
         case 'map': root.Screens.map(); break;
         case 'exam': root.Screens.exam(params); break;
         case 'stats': root.Screens.stats(); break;
-        case 'video': root.Screens.video && root.Screens.video(params); break;
-        case 'calc': root.Screens.calc && root.Screens.calc(); break;
-        case 'concept': root.Screens.concept && root.Screens.concept(parts[1]); break;
+        case 'video': root.Tools.video(params); break;
+        case 'calc': root.Tools.calc(); break;
+        case 'concept': root.Tools.concept(parts[1]); break;
         case 'practice': root.Practice.hub(); break;
         case 'minute': root.Practice.minute(); break;
         case 'race': root.Practice.race(params); break;
