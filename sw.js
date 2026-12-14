@@ -1,10 +1,14 @@
 /* راسخ — service worker */
-const VERSION = 'rasikh-v1';
+const VERSION = 'rasikh-v2';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/styles.css',
   './js/store.js', './js/srs.js', './js/extract.js', './js/plan.js',
-  './js/ui.js', './js/review.js', './js/screens.js', './js/app.js',
+  './js/ui.js', './js/blobs.js', './js/glossary.js', './js/translate.js', './js/now.js',
+  './js/review.js', './js/practice.js', './js/practice2.js', './js/practice3.js', './js/practice4.js',
+  './js/import2.js', './js/insight.js', './js/insight2.js', './js/insight3.js', './js/insight4.js',
+  './js/exam.js', './js/exam2.js', './js/tools2.js', './js/tools3.js',
+  './js/screens.js', './js/app.js',
   './fonts/Cairo-arabic.woff2', './fonts/Cairo-latin.woff2',
   './fonts/ReadexPro-arabic.woff2', './fonts/ReadexPro-latin.woff2',
   './icons/favicon.svg', './icons/icon-192.png', './icons/icon-512.png'

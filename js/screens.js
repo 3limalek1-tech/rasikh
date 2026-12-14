@@ -33,20 +33,27 @@
 
     if (!st.subjects.length) return Screens.firstRun();
 
+    const act = root.Now.decide();
+    const night = root.Now.nightState().on;
+    const energy = S.energyState();
+
     let h = '<div class="stack">';
-    h += '<section class="card hero fadein">' +
-      '<div class="hero-top">' +
-        U.ring(pct, 88, 8, '<div><div class="ring-n">' + today.cards + '</div><div class="ring-l">من ' + goal + '</div></div>') +
-        '<div class="hero-txt">' +
-          '<span class="kicker">' + U.greeting() + ' يا ' + esc(st.profile.name) + ' · ' + U.arDate(now, true) + '</span>' +
-          '<h2>' + (queue.length ? 'عندك ' + queue.length + ' بطاقة تستاهل دماغك النهاردة' : 'مفيش حاجة مستحقة — يوم راحة مشروع') + '</h2>' +
-          '<p>' + (queue.length ? (due ? due + ' على وشك تنسيهم' : 'بطاقات جديدة') + ' · ' + U.mins(today.min) + ' النهاردة' : 'تقدر تضيف محتوى جديد أو تراجع الأضعف') + '</p>' +
+    h += '<section class="card hero fadein donow">' +
+      '<div class="row between" style="align-items:flex-start">' +
+        '<div class="grow">' +
+          '<span class="kicker">' + esc(act.kicker) + ' · ' + U.arDate(now, true) + '</span>' +
+          '<h2 class="donow-line">' + esc(act.text) + '</h2>' +
+          (act.sub ? '<p class="small muted" style="margin-top:6px">' + esc(act.sub) + '</p>' : '') +
         '</div>' +
+        '<div class="donow-ring">' + U.ring(pct, 62, 6, '<div><div class="ring-n" style="font-size:17px">' + today.cards + '</div><div class="ring-l">/' + goal + '</div></div>') + '</div>' +
       '</div>' +
       '<div class="hero-actions">' +
-        '<button class="btn primary" data-act="start">' + (queue.length ? 'ابدأ الاستدعاء' : 'راجع الأضعف') + '</button>' +
-        (quick ? '<button class="btn" data-act="minute">دقيقة واحدة</button>' : '') +
+        '<button class="btn primary" data-act="donow">' + esc(act.btn) + '</button>' +
+        (quick && act.action !== 'study' ? '<button class="btn" data-act="minute">دقيقة واحدة</button>' : '') +
+        '<a class="btn ghost" href="#/practice">تمرين</a>' +
       '</div>' +
+      (night ? '<div class="nightnote">🌙 وضع الليل — بعد الواحدة بالليل مراجعة بس، مفيش جديد</div>' : '') +
+      (energy.over ? '<div class="nightnote" style="border-color:rgba(255,200,97,.4);color:var(--gold)">⏳ ذاكرت ' + energy.spent + ' دقيقة — خد بريك ' + (st.profile.breakMin || 10) + ' دقايق</div>' : '') +
     '</section>';
 
     h += '<div class="tiles">' +
@@ -99,8 +106,31 @@
     h += '</div>';
 
     view(h, (v) => {
-      const sb = v.querySelector('[data-act="start"]');
-      if (sb) sb.onclick = () => { U.haptic(); root.Review.start({}); };
+      const sb = v.querySelector('[data-act="donow"]');
+      if (sb) sb.onclick = () => {
+        U.haptic();
+        const a = act;
+        if (a.href) { location.hash = a.href; return; }
+        if (a.action === 'break') { S.energyBreak(); U.toast('تمام — ارجع بعد شوية'); Screens.today(); return; }
+        if (a.action === 'study') { root.Review.start({}); return; }
+        if (a.action === 'weakest') {
+          const q = root.Now.queueFor({ max: 12 });
+          if (q.length) root.Review.start({ cardIds: q.map((c) => c.id) });
+          return;
+        }
+        if (a.action === 'term') {
+          const cards = S.get().cards.filter((c) => c.subjectId === a.subjectId && (c.term || c.heading) === a.term);
+          if (cards.length) root.Review.start({ cardIds: cards.map((c) => c.id) });
+          return;
+        }
+        if (a.action === 'block') {
+          const plan = S.get().plans.find((p) => p.id === a.planId);
+          const b = plan && plan.blocks.find((x) => x.index === a.blockIndex);
+          if (b) root.Review.start({ cardIds: b.cardIds, planBlockId: b.index, planId: plan.id });
+          return;
+        }
+        root.Review.start({});
+      };
       const mb = v.querySelector('[data-act="minute"]');
       if (mb) mb.onclick = () => { U.haptic(); root.Review.start({ cardIds: [quick.id] }); };
       const pb = v.querySelector('[data-act="plan"]');
@@ -307,6 +337,15 @@
       '</div>' +
     '</section>';
 
+    h += '<div class="quicklinks">' +
+      '<a href="#/road/' + id + '"><span>🛣️</span>طريق</a>' +
+      '<a href="#/success/' + id + '"><span>🎯</span>النجاح</a>' +
+      '<a href="#/least/' + id + '"><span>🪫</span>الأدنى</a>' +
+      '<a href="#/mock/' + id + '"><span>📝</span>امتحان</a>' +
+      '<a href="#/exams/' + id + '"><span>🧠</span>ذاكرة</a>' +
+      '<a href="#/paper/' + id + '"><span>🖨️</span>ورق</a>' +
+      '</div>';
+
     h += '<div class="seg" id="subTabs">' +
       [['cards', 'البطاقات'], ['sources', 'المصادر'], ['map', 'الخريطة']].map((x) =>
         '<button data-t="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>';
@@ -500,14 +539,14 @@
         '<label class="field"><span>عنوان المحاضرة</span><input class="input" id="impTitle" placeholder="مثال: المحاضرة ٥ — التنظيم"></label>' +
         '<label class="field"><span>النص (الصق المحاضرة أو الملزمة هنا)</span><textarea class="input" id="impText" placeholder="الصق هنا… كل ما النص يكون منظم بعناوين ونقاط، كل ما الأسئلة تطلع أحسن"></textarea></label>' +
         '<div class="row between" style="gap:8px;margin-bottom:10px">' +
-          '<label class="btn sm ghost" style="cursor:pointer">' + U.icon('upload', 16) + ' من ملف نصي' +
-            '<input type="file" id="impFile" accept=".txt,.md,.csv,text/plain" hidden></label>' +
+          '<label class="btn sm ghost" style="cursor:pointer">' + U.icon('upload', 16) + ' من ملف' +
+            '<input type="file" id="impFile" accept=".txt,.md,.csv,.pdf,.docx,image/*,text/plain,application/pdf" hidden></label>' +
           '<span class="xs muted" id="impCount">0 كلمة</span>' +
         '</div>' +
         '<div class="field"><span>كثافة الأسئلة</span><div class="seg" id="densSeg">' +
           '<button data-d="light">خفيف</button><button data-d="normal" class="on">متوسط</button><button data-d="rich">غني</button></div></div>' +
         '<button class="btn primary block" data-act="gen">حوّلها أسئلة</button>' +
-        '<p class="xs muted" style="margin-top:8px">الاستخراج بيتم على جهازك. بيركّز على التعريفات والقوائم والأرقام والأسباب — مش سحر، فراجعه قبل الحفظ.</p>' +
+        '<p class="xs muted" id="impStatus" style="margin-top:8px">PDF، Word، صورة، أو نص — كله بيتقرا على جهازك. الصور بتمر على OCR: النص المطبوع بينفع، الخط اليدوي مش مضمون.</p>' +
       '</section>' +
       '<div id="preview"></div>' +
       '</div>';
@@ -518,16 +557,25 @@
       const cnt = D.getElementById('impCount');
       const updateCount = () => { cnt.textContent = (ta.value.trim().split(/\s+/).filter(Boolean).length) + ' كلمة'; };
       ta.oninput = updateCount;
-      D.getElementById('impFile').onchange = (e) => {
+      D.getElementById('impFile').onchange = async (e) => {
         const f = e.target.files[0];
         if (!f) return;
-        const rd = new FileReader();
-        rd.onload = () => {
-          ta.value = String(rd.result || '');
+        const status = D.getElementById('impStatus');
+        const setStatus = (t) => { if (status) status.textContent = t; };
+        setStatus('بيقرا الملف…');
+        try {
+          const res = await root.Import.read(f, (label, pct) => {
+            setStatus(label + (pct != null && pct < 1 ? ' (' + Math.round(pct * 100) + '%)' : ''));
+          });
+          ta.value = res.text || '';
           updateCount();
+          setStatus(res.note || 'جاهز — راجع النص وبعدها حوّله أسئلة');
           if (!D.getElementById('impTitle').value) D.getElementById('impTitle').value = f.name.replace(/\.[^.]+$/, '');
-        };
-        rd.readAsText(f, 'utf-8');
+          if (!res.text || res.text.length < 40) setStatus('النص اللي طلع قصير جدًا. لو الملف صور/سكانر، جرّب تصوّره وتستورد الصورة نفسها.');
+        } catch (err) {
+          console.warn(err);
+          setStatus('مش قادر أقرا الملف ده: ' + (err.message || ''));
+        }
       };
       v.querySelectorAll('#densSeg button').forEach((b) => (b.onclick = () => {
         v.querySelectorAll('#densSeg button').forEach((x) => x.classList.remove('on'));
@@ -728,12 +776,28 @@
         }).join('') + '</div>';
     }
 
+    const pred = P.subjectStats ? null : null;
+    h += '<div class="section-head"><h2>تحليل وتخطيط</h2></div><div class="list">' +
+      row('🗺️', 'خريطة الأخطاء', 'فين بالظبط بتغلط', 'go:#/mistakes') +
+      row('📈', 'ثبات المعلومة', 'بتفضل معاك ولا بتتبخر', 'go:#/retention') +
+      row('🎯', 'حاسبة النجاح', 'عايز كام في الفاينل', 'go:#/success') +
+      row('🪫', 'أقل حاجة تنجح', 'لو الوقت ضاع', 'go:#/least') +
+      row('🛣️', 'طريق المنهج', 'انت فين وفاضل كام', 'go:#/road') +
+      row('🧠', 'ذاكرة الامتحانات', 'الدكتور بيجيب إيه', 'go:#/exams') +
+      row('🧱', 'حائط المفاهيم', 'اللي لسه مش راسخ', 'go:#/wall') +
+      row('🏛️', 'أرشيف الإتقان', 'كل حاجة راسخة، بالتاريخ', 'go:#/archive') +
+      row('🔤', 'كلماتي', 'الكلمات اللي وقفت قصادك', 'go:#/words') +
+      '</div>';
+
     h += '<div class="section-head"><h2>إعدادات</h2></div><div class="list">' +
       row('🌗', 'الشكل', st.profile.theme === 'light' ? 'نهاري' : 'ليلي', 'theme') +
       row('🎯', 'هدف النهاردة', st.profile.dailyGoal + ' بطاقة', 'goal') +
       row('✨', 'بطاقات جديدة كل يوم', String(st.profile.newPerDay), 'newpd') +
       row('🔊', 'قراءة الأسئلة بصوت', st.profile.tts ? 'مفعّلة' : 'مقفولة', 'tts') +
       row('📳', 'اهتزاز', st.profile.haptics ? 'مفعّل' : 'مقفول', 'haptics') +
+      row('🌙', 'وضع الليل', st.profile.nightMode ? 'مراجعة بس بعد ١ ص' : 'مقفول', 'night') +
+      row('🌐', 'ترجمة الأسئلة', st.profile.translate ? 'عربي تحت كل سؤال إنجليزي' : 'مقفولة', 'tr') +
+      row('⏳', 'حد التعب', 'بريك بعد ' + st.profile.energyLimit + ' دقيقة', 'energy') +
       row('⬇️', 'نسخة احتياطية', 'نزّل ملف بكل بياناتك', 'export') +
       row('⬆️', 'استرجاع نسخة', 'من ملف', 'import') +
       row('ℹ️', 'عن راسخ', 'إزاي بيشتغل', 'about') +
@@ -754,7 +818,16 @@
 
   function settingAction(key) {
     const st = S.get();
-    if (key === 'theme') {
+    if (key.indexOf('go:') === 0) { location.hash = key.slice(3); return; }
+    if (key === 'night') {
+      st.profile.nightMode = !st.profile.nightMode; S.save(); U.toast(st.profile.nightMode ? 'وضع الليل شغال' : 'وضع الليل مقفول'); Screens.stats();
+    } else if (key === 'tr') {
+      st.profile.translate = !st.profile.translate; S.save(); Screens.stats();
+    } else if (key === 'energy') {
+      U.sheet('<h2>بعد كام دقيقة تاخد بريك؟</h2><p class="sub">التطبيق هيقترح عليك توقف وتقوم من مكانك.</p><div class="chips" id="echips">' +
+        [45, 60, 75, 90, 120].map((n) => '<button class="chip ' + (st.profile.energyLimit === n ? 'on' : '') + '" data-e="' + n + '">' + n + ' دقيقة</button>').join('') + '</div>',
+        { after: (b) => b.querySelectorAll('[data-e]').forEach((x) => (x.onclick = () => { st.profile.energyLimit = parseInt(x.dataset.e, 10); S.save(); U.closeSheet(); Screens.stats(); })) });
+    } else if (key === 'theme') {
       st.profile.theme = st.profile.theme === 'light' ? 'dark' : 'light';
       D.documentElement.setAttribute('data-theme', st.profile.theme);
       S.save(); Screens.stats();

@@ -1,0 +1,187 @@
+/* راسخ — translate.js : ترجمة الأسئلة الإنجليزية بالقاموس (بدون إنترنت) + تفسير أي كلمة */
+(function (root) {
+  'use strict';
+  const D = document;
+  const S = root.Store, U = root.UI, G = root.Glossary;
+  const T = {};
+  const CACHE_KEY = 'rasikh.tr.v1';
+
+  const AR_STOP = new Set(['ال', 'و', 'في', 'من', 'على']);
+
+  function norm(w) { return String(w || '').toLowerCase().replace(/[^a-z\-']/g, ''); }
+
+  function lookup(word) {
+    const w = norm(word);
+    if (!w) return null;
+    if (G.WORDS[w]) return G.WORDS[w];
+    const tries = [
+      w.replace(/ies$/, 'y'), w.replace(/es$/, ''), w.replace(/s$/, ''), w.replace(/ed$/, ''),
+      w.replace(/ed$/, 'e'), w.replace(/ing$/, ''), w.replace(/ing$/, 'e'), w.replace(/ly$/, ''),
+      w.replace(/er$/, ''), w.replace(/est$/, ''), w.replace(/ness$/, ''), w.replace(/ment$/, '')
+    ];
+    for (let i = 0; i < tries.length; i++) if (G.WORDS[tries[i]]) return G.WORDS[tries[i]];
+    return null;
+  }
+
+  /* longest-phrase-first gloss of a sentence */
+  function gloss(text) {
+    const raw = String(text || '');
+    const words = raw.split(/(\s+)/);
+    const out = [];
+    let i = 0;
+    const clean = words.filter((x) => x.trim()).map((x) => x.trim());
+    while (i < clean.length) {
+      let matched = null;
+      for (let n = Math.min(5, clean.length - i); n >= 2; n--) {
+        const phrase = clean.slice(i, i + n).map(norm).join(' ');
+        if (G.PHRASES[phrase]) { matched = { len: n, en: clean.slice(i, i + n).join(' '), ar: G.PHRASES[phrase] }; break; }
+      }
+      if (matched) { out.push(matched); i += matched.len; continue; }
+      const w = clean[i];
+      out.push({ len: 1, en: w, ar: lookup(w) });
+      i++;
+    }
+    return out;
+  }
+
+  function arabicLine(text) {
+    return gloss(text).map((g) => g.ar || g.en).join(' ');
+  }
+
+  function hasEnglish(text) { return /[A-Za-z]{3,}/.test(String(text || '')); }
+
+  /* cache for optional online help */
+  function cacheGet(k) {
+    try {
+      const all = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
+      return all[k] || null;
+    } catch (e) { return null; }
+  }
+  function cacheSet(k, v) {
+    try {
+      const all = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
+      all[k] = v;
+      const keys = Object.keys(all);
+      if (keys.length > 400) keys.slice(0, 100).forEach((x) => delete all[x]);
+      localStorage.setItem(CACHE_KEY, JSON.stringify(all));
+    } catch (e) {}
+  }
+
+  /* Wikipedia (keyless) — Arabic summary for a term, cached, fails quietly offline */
+  async function wiki(term, lang) {
+    const key = (lang || 'ar') + ':' + term.toLowerCase();
+    const hit = cacheGet(key);
+    if (hit) return hit;
+    try {
+      const l = lang || 'ar';
+      const url = 'https://' + l + '.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(term.replace(/\s+/g, '_')) + '?redirect=true';
+      const res = await fetch(url, { headers: { accept: 'application/json' } });
+      if (!res.ok) return null;
+      const j = await res.json();
+      if (!j || !j.extract) return null;
+      const out = { title: j.title, extract: j.extract, url: j.content_urls && j.content_urls.desktop && j.content_urls.desktop.page };
+      cacheSet(key, out);
+      return out;
+    } catch (e) { return null; }
+  }
+
+  /* wrap English words in a container so each is tappable */
+  function markup(text, opts) {
+    const esc = U.esc;
+    const parts = String(text || '').split(/(\b[A-Za-z][A-Za-z\-']{2,}\b)/g);
+    return parts.map((p) => {
+      if (/^[A-Za-z][A-Za-z\-']{2,}$/.test(p)) {
+        return '<span class="w" data-word="' + esc(p) + '">' + esc(p) + '</span>';
+      }
+      return esc(p);
+    }).join('');
+  }
+
+  function bindWords(container) {
+    if (!container) return;
+    container.querySelectorAll('[data-word]').forEach((el) => {
+      el.onclick = (e) => { e.stopPropagation(); wordSheet(el.dataset.word); };
+    });
+  }
+
+  function wordSheet(word) {
+    const ar = lookup(word);
+    const known = S.get().wordList.find((x) => x.en.toLowerCase() === word.toLowerCase());
+    U.sheet('<h2 dir="ltr" style="text-align:start">' + U.esc(word) + '</h2>' +
+      '<p class="sub">' + (ar ? 'بالعربي: <b style="color:var(--teal)">' + U.esc(ar) + '</b>' : 'الكلمة دي مش في قاموس التطبيق — هنجيبها من ويكيبيديا لو في نت.') + '</p>' +
+      '<div id="wikiBox" class="small muted" style="min-height:20px"></div>' +
+      '<div class="row" style="gap:8px;margin-top:12px">' +
+        '<button class="btn soft grow" data-x="add">' + (known ? 'في قايمتك' : 'ضيفها لقايمتي') + '</button>' +
+        '<button class="btn ghost" data-x="close">تمام</button>' +
+      '</div>', { after: (b) => {
+        b.querySelector('[data-x="close"]').onclick = U.closeSheet;
+        b.querySelector('[data-x="add"]').onclick = () => {
+          S.addWord(word, ar || '');
+          U.toast('اتضافت لقايمة الكلمات');
+          U.closeSheet();
+        };
+        wiki(word, 'en').then((r) => {
+          const box = D.getElementById('wikiBox');
+          if (!box) return;
+          if (!r) { box.textContent = ar ? '' : 'مفيش نت أو مفيش نتيجة — الكلمة اتسجلت عشان ترجعهالك بعدين.'; return; }
+          box.innerHTML = '<div class="card tight" style="margin-top:6px"><div class="small">' + U.esc(r.extract.slice(0, 320)) + '…</div></div>';
+        });
+      } });
+  }
+
+  /* ---------- شاشة الترجمة ---------- */
+  T.screen = function () {
+    const st = S.get();
+    const en = st.cards.filter((c) => !c.suspended && /[A-Za-z]{3,}/.test(c.q));
+    let h = '<div class="stack">' +
+      '<section class="card hero"><div class="kicker">كلمة بكلمة</div>' +
+        '<h2 style="font-size:20px;margin-top:3px">السؤال الإنجليزي بلغتك</h2>' +
+        '<p class="small muted" style="margin-top:4px">دوس على أي كلمة في أي سؤال وهتلاقي معناها. الترجمة دي بالقاموس — مش ترجمة بشرية، بس كفاية تفهم المطلوب.</p></section>' +
+      '<section class="card"><div class="field"><span>أو الصق أي سؤال إنجليزي</span>' +
+        '<textarea class="input" id="trIn" style="min-height:80px" dir="ltr" placeholder="Which of the following is NOT true about …"></textarea></div>' +
+        '<button class="btn primary block" data-act="tr">ترجم</button>' +
+        '<div id="trOut" style="margin-top:12px"></div></section>';
+
+    h += '<div class="section-head"><h2>أسئلتك الإنجليزية (' + en.length + ')</h2></div>';
+    if (!en.length) h += '<div class="empty"><div class="glyph">🌐</div><h3>مفيش أسئلة إنجليزية</h3><p>لما تستورد محتوى إنجليزي، هتظهر هنا.</p></div>';
+    else h += '<div class="list">' + en.slice(0, 40).map((c) =>
+      '<button class="lrow" data-q="' + c.id + '"><span class="ico">EN</span><span class="t"><b dir="ltr" style="text-align:start;display:block">' + U.esc(c.q.slice(0, 80)) + '</b>' +
+      '<span>' + U.esc(arabicLine(c.q).slice(0, 60)) + '…</span></span></button>').join('') + '</div>';
+    h += '</div>';
+
+    const v = D.getElementById('view');
+    v.innerHTML = h;
+    window.scrollTo({ top: 0 });
+    const render = (text) => {
+      const g = gloss(text);
+      const line = g.map((x) => x.ar || '<span class="unk">' + U.esc(x.en) + '</span>').join(' ');
+      const chips = g.filter((x) => x.len === 1).map((x) => '<span class="wchip ' + (x.ar ? '' : 'unk') + '"><b dir="ltr">' + U.esc(x.en) + '</b>' + (x.ar ? ' · ' + U.esc(x.ar) : ' · ؟') + '</span>').join('');
+      return '<div class="card tight"><div class="kicker">المعنى التقريبي</div>' +
+        '<div style="margin-top:6px;font-size:15px;line-height:1.9">' + line + '</div>' +
+        '<div class="kicker" style="margin-top:12px">كلمة بكلمة</div><div class="wchips">' + chips + '</div></div>';
+    };
+    D.querySelector('[data-act="tr"]').onclick = () => {
+      const t = D.getElementById('trIn').value.trim();
+      if (!t) { U.toast('اكتب سؤال'); return; }
+      D.getElementById('trOut').innerHTML = render(t);
+      bindWords(D.getElementById('trOut'));
+    };
+    D.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => {
+      const c = S.getCard(b.dataset.q);
+      D.getElementById('trIn').value = c.q;
+      D.getElementById('trOut').innerHTML = render(c.q);
+      bindWords(D.getElementById('trOut'));
+      D.getElementById('trOut').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }));
+  };
+
+  T.gloss = gloss;
+  T.arabicLine = arabicLine;
+  T.hasEnglish = hasEnglish;
+  T.lookup = lookup;
+  T.markup = markup;
+  T.bindWords = bindWords;
+  T.wordSheet = wordSheet;
+  T.wiki = wiki;
+  root.Translate = T;
+})(typeof window !== 'undefined' ? window : globalThis);

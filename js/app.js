@@ -14,7 +14,28 @@
     stats: ['تقدّمي', 'أرقامك وإعداداتك'],
     video: ['محاضرة فيديو', 'ملاحظات مربوطة بالثانية'],
     calc: ['آلة حاسبة ورسم', 'للفيزياء والرياضة'],
-    concept: ['خريطة المفاهيم', 'الصورة الكبيرة من مادتك']
+    concept: ['خريطة المفاهيم', 'الصورة الكبيرة من مادتك'],
+    practice: ['تمرين', 'الاستدعاء بأشكال مختلفة'],
+    minute: ['دقيقة واحدة', 'سؤال واحد وخلاص'],
+    race: ['سباق مع نفسك', '١٠ أسئلة على الوقت'],
+    voice: ['بلا إيدين', 'بيسمعك ويصحّح'],
+    reverse: ['بالعكس', 'إجابة وتطلّع السؤال'],
+    phrasing: ['مدرّب الصيغة', 'NOT · EXCEPT · Most likely'],
+    translate: ['كلمة بكلمة', 'السؤال الإنجليزي بلغتك'],
+    mock: ['محاكاة امتحان', 'بصيغة دكتورك'],
+    paper: ['امتحان على ورق', 'اطبع، حل، وصحّح'],
+    cheat: ['ورقة الغلطات', 'من غلطاتك انت بس'],
+    occlusion: ['غطّي الصورة', 'امتحن نفسك في الرسمة'],
+    wall: ['حائط المفاهيم', 'اللي لسه مش راسخ'],
+    archive: ['أرشيف الإتقان', 'كل حاجة راسخة، بالتاريخ'],
+    mistakes: ['خريطة الأخطاء', 'فين بالظبط بتغلط'],
+    retention: ['ثبات المعلومة', 'يوم ورا يوم'],
+    success: ['حاسبة النجاح', 'عايز كام في الفاينل'],
+    least: ['أقل حاجة تنجح', 'لو الوقت ضاع'],
+    road: ['طريق المنهج', 'انت فين وفاضل كام'],
+    exams: ['ذاكرة الامتحانات', 'الدكتور بيجيب إيه'],
+    words: ['كلماتي', 'الكلمات اللي وقفت قصادك'],
+    explain: ['اشرحها لنفسك', 'سمّعها بصوتك']
   };
 
   function parseHash() {
@@ -36,7 +57,10 @@
     D.getElementById('backBtn').hidden = !back;
     D.querySelectorAll('.tab').forEach((t) => {
       const k = t.dataset.tab;
-      const on = (name === k) || (name === 'subject' && k === 'subjects') || (name === 'import' && k === 'subjects');
+      const PRACTICE = ['practice', 'minute', 'race', 'voice', 'reverse', 'phrasing', 'translate', 'mock', 'paper', 'cheat', 'occlusion', 'calc', 'video', 'concept', 'explain'];
+      const on = (name === k) || (name === 'subject' && k === 'subjects') || (name === 'import' && k === 'subjects') ||
+        (k === 'practice' && PRACTICE.includes(name)) ||
+        (k === 'stats' && ['stats', 'wall', 'archive', 'mistakes', 'retention', 'success', 'least', 'road', 'exams', 'words'].includes(name));
       t.classList.toggle('on', on);
     });
     const st = S.get();
@@ -59,7 +83,7 @@
       const s = S.getSubject(parts[1]);
       sub = s ? s.name : '';
     }
-    setChrome(name, title, sub, !['today', 'subjects', 'map', 'stats'].includes(name));
+    setChrome(name, title, sub, !['today', 'subjects', 'map', 'stats', 'practice'].includes(name));
 
     try {
       switch (name) {
@@ -72,6 +96,27 @@
         case 'video': root.Screens.video && root.Screens.video(params); break;
         case 'calc': root.Screens.calc && root.Screens.calc(); break;
         case 'concept': root.Screens.concept && root.Screens.concept(parts[1]); break;
+        case 'practice': root.Practice.hub(); break;
+        case 'minute': root.Practice.minute(); break;
+        case 'race': root.Practice.race(params); break;
+        case 'voice': root.Practice.voice(params); break;
+        case 'reverse': root.Practice.reverse(); break;
+        case 'phrasing': root.Practice.phrasing(); break;
+        case 'translate': root.Translate.screen(); break;
+        case 'mock': root.Exam.screen(parts[1]); break;
+        case 'paper': root.Exam.paper(parts[1]); break;
+        case 'cheat': root.Insight.cheat(); break;
+        case 'occlusion': root.Practice.occlusion(parts[1]); break;
+        case 'wall': root.Insight.wall(); break;
+        case 'archive': root.Insight.archive(); break;
+        case 'mistakes': root.Insight.mistakes(); break;
+        case 'retention': root.Insight.retention(); break;
+        case 'success': root.Insight.success(parts[1]); break;
+        case 'least': root.Insight.least(parts[1]); break;
+        case 'road': root.Insight.road(parts[1]); break;
+        case 'exams': root.Insight.examMemory(parts[1]); break;
+        case 'words': root.Insight.words(); break;
+        case 'explain': root.Practice.explain(parts[1]); break;
         default: root.Screens.today();
       }
     } catch (e) {

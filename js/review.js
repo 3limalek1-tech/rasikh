@@ -117,6 +117,7 @@
         '<div class="qcard">' +
           meta +
           '<div class="qtext" id="qtext">' + fmtQ(card.q) + '</div>' +
+          '<div id="trSlot" class="trbox" hidden></div>' +
           '<div id="answerSlot"></div>' +
         '</div>' +
       '</div>' +
@@ -129,15 +130,21 @@
   }
 
   function fmtQ(q) {
-    return U.esc(q).replace(/⬜⬜|⬜/g, '<span style="color:var(--teal)">⬜⬜</span>');
+    const TR = root.Translate;
+    const hasEn = TR && TR.hasEnglish(q);
+    const body = hasEn ? TR.markup(q) : U.esc(q);
+    return body.replace(/⬜⬜|⬜/g, '<span style="color:var(--teal)">⬜⬜</span>');
   }
   function fmtA(a) {
     return U.esc(a).replace(/\n/g, '<br>');
   }
 
   function footIdle() {
+    const card = currentCard();
+    const hasEn = root.Translate && root.Translate.hasEnglish(card.q);
     return '<div class="row" style="gap:8px">' +
       '<button class="btn primary grow" data-act="reveal">أظهر الإجابة</button>' +
+      (hasEn ? '<button class="icon-btn" data-act="tr" aria-label="الترجمة" title="عربي" style="width:48px;height:48px;font-weight:800;font-size:15px;color:var(--teal)">ع</button>' : '') +
       '<button class="icon-btn" data-act="type" aria-label="اكتب إجابتك" title="اكتب إجابتك" style="width:48px;height:48px">' + U.icon('edit', 20) + '</button>' +
       '<button class="icon-btn" data-act="say" aria-label="اسمع السؤال" style="width:48px;height:48px">' + U.icon('sound', 20) + '</button>' +
     '</div>';
@@ -149,6 +156,10 @@
     el.querySelector('[data-act="type"]').onclick = () => typeMode();
     el.querySelector('[data-act="say"]').onclick = () => U.speak(currentCard().q.replace(/⬜+/g, ' فراغ '));
     el.querySelector('[data-act="quit"]').onclick = () => confirmQuit();
+    const trBtn = el.querySelector('[data-act="tr"]');
+    if (trBtn) trBtn.onclick = () => toggleTr();
+    const qEl = D.getElementById('qtext');
+    if (qEl && root.Translate) root.Translate.bindWords(qEl);
   }
 
   function typeMode() {
@@ -201,8 +212,10 @@
         '<span class="grow small muted">' + msg + '</span></div>';
     }
 
+    const TR = root.Translate;
+    const aTr = TR && TR.hasEnglish(card.a) ? '<div class="trbox" style="margin-top:8px"><span class="kicker">الإجابة بالعربي</span><div>' + U.esc(TR.arabicLine(card.a)) + '</div></div>' : '';
     D.getElementById('answerSlot').innerHTML = scoreHtml +
-      '<div class="atext">' + fmtA(card.a) + '</div>' +
+      '<div class="atext">' + fmtA(card.a) + '</div>' + aTr +
       (card.src ? '<div class="srcnote" style="margin-top:10px">من المحاضرة: ' + U.esc(card.src.slice(0, 220)) + (card.src.length > 220 ? '…' : '') + '</div>' : '');
 
     const now = Date.now();
@@ -253,7 +266,61 @@
       }
     }
     U.haptic(g === 1 ? [10, 40, 10] : 12);
+    if (g === 1) { askReason(card, () => next()); return; }
+    if (SR.mastery(card) > 0.8) S.markMastered(card);
     next();
+  }
+
+  function toggleTr() {
+    const el = D.getElementById('trSlot');
+    const TR = root.Translate;
+    if (!el || !TR) return;
+    if (!el.hidden) { el.hidden = true; return; }
+    const card = currentCard();
+    const chips = TR.gloss(card.q).filter((g) => g.len === 1 && /[A-Za-z]/.test(g.en))
+      .map((g) => '<span class="wchip' + (g.ar ? '' : ' unk') + '"><b dir="ltr">' + U.esc(g.en) + '</b>' + (g.ar ? ' · ' + U.esc(g.ar) : '') + '</span>').join('');
+    el.innerHTML = '<span class="kicker">المعنى بالعربي</span><div style="margin-top:4px">' + U.esc(TR.arabicLine(card.q)) + '</div>' +
+      (chips ? '<div class="wchips" style="margin-top:8px">' + chips + '</div>' : '');
+    el.hidden = false;
+  }
+
+  /* «ليه غلطت؟» — كل سبب له علاج مختلف */
+  function askReason(card, done) {
+    const html = '<h2>ليه غلطت؟</h2><p class="sub">ده أهم سؤال في التطبيق — كل سبب له علاج مختلف.</p>' +
+      '<div class="stack sm">' + S.REASONS.map((r) =>
+        '<button class="reason" data-r="' + r.k + '"><i style="background:' + r.color + '"></i><span>' + r.label + '</span></button>').join('') + '</div>' +
+      '<button class="btn ghost block" data-r="skip" style="margin-top:10px">مش متأكد — كمّل</button>';
+    U.sheet(html, { after: (b) => {
+      b.querySelectorAll('[data-r]').forEach((x) => (x.onclick = () => {
+        const k = x.dataset.r;
+        U.closeSheet();
+        if (k !== 'skip') applyRemedy(card, k);
+        done();
+      }));
+    } });
+  }
+
+  function applyRemedy(card, key) {
+    S.bumpReason(card.id, key);
+    const now = Date.now();
+    if (key === 'understand') {
+      S.updateCard(card.id, { needExplain: true });
+      U.toast('اتسجلت في «محتاجة شرح» — هتلاقيها في التمرين');
+    } else if (key === 'forgot') {
+      if (S0 && !S0.queue.slice(S0.idx + 1).includes(card.id)) { S0.queue.push(card.id); S0.requeued++; }
+      U.toast('هترجعلك تاني في نفس الجلسة');
+    } else if (key === 'misread') {
+      S.updateCard(card.id, { needPhrasing: true });
+      U.toast('اتسجلت في مدرّب الصيغة — السؤال نفسه هو المشكلة');
+    } else if (key === 'word') {
+      const TR = root.Translate;
+      const words = (card.q.match(/[A-Za-z][A-Za-z\-']{3,}/g) || []);
+      if (TR && words.length) {
+        const w = words.sort((a, b) => b.length - a.length)[0];
+        S.addWord(w, TR.lookup(w) || '', card.id);
+        U.toast('الكلمة اتسجلت: ' + w);
+      } else U.toast('اتسجلت — راجع الترجمة');
+    }
   }
 
   function next() {
