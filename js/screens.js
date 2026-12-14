@@ -99,10 +99,10 @@
       (energy.over ? '<div class="nightnote" style="border-color:rgba(255,200,97,.4);color:var(--gold)">⏳ ذاكرت ' + energy.spent + ' دقيقة — خد بريك ' + (st.profile.breakMin || 10) + ' دقايق</div>' : '') +
     '</section>';
 
-    h += '<div class="tiles">' +
-      '<div class="tile violet"><div class="v">' + due + '</div><div class="k">مستحق دلوقتي</div></div>' +
-      '<div class="tile teal"><div class="v">' + U.mins(today.min) + '</div><div class="k">مذاكرة النهاردة</div></div>' +
-      '<div class="tile gold"><div class="v">' + streak + '</div><div class="k">يوم متواصل</div></div>' +
+    h += '<div class="quietline">' +
+      '<span><b>' + due + '</b> مستحق</span><span class="dot">·</span>' +
+      '<span><b>' + U.mins(today.min) + '</b> مذاكرة النهاردة</span><span class="dot">·</span>' +
+      '<span><b>' + streak + '</b> يوم متواصل</span>' +
     '</div>';
 
     h += installCard(st);
@@ -348,12 +348,11 @@
         '<div class="chips" id="seedChips">' + SEED_SUBJECTS.map((s, i) => '<button class="chip" data-i="' + i + '">' + s[1] + ' ' + esc(s[0]) + '</button>').join('') + '</div>' +
         '<div class="row" style="gap:8px;margin-top:10px"><input class="input grow" id="newSub" placeholder="أو اكتب اسم مادة تانية"><button class="btn sm" data-act="addSub">إضافة</button></div>' +
       '</div>' +
-      '<div class="card fadein d2"><div class="card-h"><h3>2 · إيه اللي جوه التطبيق</h3></div>' +
+      '<div class="card fadein d2"><div class="card-h"><h3>2 · وبعدها 3 خطوات وخلاص</h3></div>' +
         '<div class="stack sm small">' +
-          '<div class="row"><span style="font-size:17px">🧠</span><span class="grow">استدعاء مش قراءة — التطبيق يسألك، انت تجاوب.</span></div>' +
-          '<div class="row"><span style="font-size:17px">⏳</span><span class="grow">جدولة ذكية: كل بطاقة ترجعلك قبل ما تنساها بالظبط.</span></div>' +
-          '<div class="row"><span style="font-size:17px">🗺️</span><span class="grow">خريطة نقاط ضعفك قبل الامتحان.</span></div>' +
-          '<div class="row"><span style="font-size:17px">🌙</span><span class="grow">خطة ليلة الامتحان: الوقت اللي فاضل يتحوّل لخطة ساعة بساعة.</span></div>' +
+          '<div class="row"><span style="font-size:17px">1️⃣</span><span class="grow">ارفع محاضرة PDF أو صورة — التطبيق يقراها ويحوّلها أسئلة.</span></div>' +
+          '<div class="row"><span style="font-size:17px">2️⃣</span><span class="grow">جاوب الأسئلة كل يوم — ده اللي بيثبّت، مش إعادة القراءة.</span></div>' +
+          '<div class="row"><span style="font-size:17px">3️⃣</span><span class="grow">قبل الامتحان: خريطة نقاط ضعفك وخطة ليلة الامتحان.</span></div>' +
         '</div>' +
       '</div>' +
       '<button class="btn primary block fadein d3" data-act="go" disabled id="goBtn">ابدأ</button>' +
@@ -384,14 +383,16 @@
         gb.textContent = 'ابدأ';
       };
       D.getElementById('goBtn').onclick = () => {
+        let firstId = null;
         chosen.forEach((name) => {
           const found = SEED_SUBJECTS.find((s) => s[0] === name);
-          S.addSubject(name, { emoji: found ? found[1] : '📘' });
+          const made = S.addSubject(name, { emoji: found ? found[1] : '📘' });
+          if (!firstId) firstId = made && made.id;
         });
         S.get().profile.onboarded = true;
         S.save();
-        location.hash = '#/subjects';
-        root.App.route();
+        if (firstId) { location.hash = '#/import/' + firstId; root.App.route(); }
+        else { location.hash = '#/subjects'; root.App.route(); }
       };
     });
   };

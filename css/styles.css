@@ -566,3 +566,9 @@ button,.btn,.chip,.lrow,.tab,.ansbtn,.seg button,[role="button"]{min-height:40px
 
 /* البار العايم اتشال: التثبيت بقى بطاقة جوه الصفحة */
 .install-bar{display:none!important}
+
+/* سطر أرقام هادي بدل بلوك صناديق على الرئيسية */
+.quietline{display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap;
+  font-size:11.5px;color:var(--muted);padding:2px 4px 0}
+.quietline b{color:var(--txt-2);font-weight:700}
+.quietline .dot{opacity:.4}
