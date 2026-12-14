@@ -1,0 +1,24 @@
+{
+  "name": "راسخ — المذاكرة بالاستدعاء",
+  "short_name": "راسخ",
+  "description": "حوّل محاضراتك لأسئلة، وذاكر بالاستدعاء مش بإعادة القراءة.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./?src=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07070c",
+  "theme_color": "#07070c",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "ابدأ الاستدعاء", "url": "./#/review"},
+    {"name": "موادّي", "url": "./#/subjects"},
+    {"name": "خطة الامتحان", "url": "./#/exam"}
+  ]
+}

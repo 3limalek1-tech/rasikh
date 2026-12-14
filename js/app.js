@@ -1,0 +1,160 @@
+/* راسخ — app.js : التوجيه والتشغيل */
+(function (root) {
+  'use strict';
+  const D = document;
+  const S = root.Store, U = root.UI;
+
+  const TITLES = {
+    today: ['النهاردة', ''],
+    subjects: ['موادّي', ''],
+    subject: ['مادة', ''],
+    import: ['استيراد محتوى', ''],
+    map: ['الخريطة', 'نقاط ضعفك ومنحنى النسيان'],
+    exam: ['ليلة الامتحان', 'خطة ساعة بساعة'],
+    stats: ['تقدّمي', 'أرقامك وإعداداتك'],
+    video: ['محاضرة فيديو', 'ملاحظات مربوطة بالثانية'],
+    calc: ['آلة حاسبة ورسم', 'للفيزياء والرياضة'],
+    concept: ['خريطة المفاهيم', 'الصورة الكبيرة من مادتك']
+  };
+
+  function parseHash() {
+    const raw = (location.hash || '#/today').replace(/^#\/?/, '');
+    const [path, qs] = raw.split('?');
+    const parts = path.split('/').filter(Boolean);
+    const params = {};
+    (qs || '').split('&').filter(Boolean).forEach((kv) => {
+      const [k, v] = kv.split('=');
+      params[decodeURIComponent(k)] = decodeURIComponent(v || '');
+    });
+    return { name: parts[0] || 'today', parts, params };
+  }
+
+  function setChrome(name, title, sub, back) {
+    D.getElementById('appbar').hidden = false;
+    D.getElementById('pageTitle').textContent = title;
+    D.getElementById('pageSub').textContent = sub || '';
+    D.getElementById('backBtn').hidden = !back;
+    D.querySelectorAll('.tab').forEach((t) => {
+      const k = t.dataset.tab;
+      const on = (name === k) || (name === 'subject' && k === 'subjects') || (name === 'import' && k === 'subjects');
+      t.classList.toggle('on', on);
+    });
+    const st = S.get();
+    D.getElementById('streakNum').textContent = S.streak();
+  }
+
+  function route() {
+    const { name, parts, params } = parseHash();
+    const st = S.get();
+    D.documentElement.setAttribute('data-theme', st.profile.theme || 'dark');
+    const meta = TITLES[name] || ['راسخ', ''];
+    let title = meta[0], sub = meta[1];
+
+    if (name === 'subject') {
+      const s = S.getSubject(parts[1]);
+      title = s ? s.name : 'مادة';
+      sub = s ? (s.emoji + ' · ' + st.cards.filter((c) => c.subjectId === s.id).length + ' بطاقة') : '';
+    }
+    if (name === 'import') {
+      const s = S.getSubject(parts[1]);
+      sub = s ? s.name : '';
+    }
+    setChrome(name, title, sub, !['today', 'subjects', 'map', 'stats'].includes(name));
+
+    try {
+      switch (name) {
+        case 'subjects': root.Screens.subjects(); break;
+        case 'subject': root.Screens.subject(parts[1], parts[2]); break;
+        case 'import': root.Screens.import(parts[1]); break;
+        case 'map': root.Screens.map(); break;
+        case 'exam': root.Screens.exam(params); break;
+        case 'stats': root.Screens.stats(); break;
+        case 'video': root.Screens.video && root.Screens.video(params); break;
+        case 'calc': root.Screens.calc && root.Screens.calc(); break;
+        case 'concept': root.Screens.concept && root.Screens.concept(parts[1]); break;
+        default: root.Screens.today();
+      }
+    } catch (e) {
+      console.error(e);
+      D.getElementById('view').innerHTML = '<div class="empty"><div class="glyph">😵</div><h3>حصلت مشكلة</h3><p>' + U.esc(e.message) + '</p><a class="btn primary" href="#/today">رجوع</a></div>';
+    }
+  }
+
+  function init() {
+    S.load();
+    const st = S.get();
+    D.documentElement.setAttribute('data-theme', st.profile.theme || 'dark');
+    if (!st.profile.name) st.profile.name = 'علي';
+
+    D.getElementById('backBtn').onclick = () => { if (history.length > 1) history.back(); else location.hash = '#/today'; };
+    D.getElementById('streakPill').onclick = () => { location.hash = '#/stats'; };
+    D.querySelector('.sheet-scrim').onclick = U.closeSheet;
+
+    window.addEventListener('hashchange', route);
+    route();
+
+    // first-run check
+    if (!st.subjects.length && !st.profile.onboarded) {
+      // Screens.today already renders the first-run screen
+    }
+
+    // service worker
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').then((reg) => {
+          reg.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', () => {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                // a new version is ready: take over and reload once
+                if (!sessionStorage.getItem('rasikh.reloaded')) {
+                  sessionStorage.setItem('rasikh.reloaded', '1');
+                  nw.postMessage('skip-waiting');
+                  setTimeout(() => location.reload(), 400);
+                }
+              }
+            });
+          });
+        }).catch((e) => console.warn('sw', e));
+      });
+      let refreshed = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshed) return;
+        refreshed = true;
+      });
+    }
+
+    // install prompt
+    let deferred = null;
+    const bar = D.getElementById('installBar');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferred = e;
+      if (!S.get().profile.installDismissed && !matchMedia('(display-mode: standalone)').matches) {
+        setTimeout(() => { bar.hidden = false; }, 4000);
+      }
+    });
+    D.getElementById('installClose').onclick = () => {
+      bar.hidden = true;
+      S.get().profile.installDismissed = true;
+      S.save();
+    };
+    D.getElementById('installBtn').onclick = async () => {
+      if (!deferred) { U.toast('من قائمة المتصفح: تثبيت التطبيق'); return; }
+      deferred.prompt();
+      try { await deferred.userChoice; } catch (e) {}
+      bar.hidden = true;
+      deferred = null;
+    };
+
+    // keep the day fresh when the app comes back
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !document.getElementById('runner')) route();
+    });
+  }
+
+  root.App = { route, init, parseHash };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})(typeof window !== 'undefined' ? window : globalThis);

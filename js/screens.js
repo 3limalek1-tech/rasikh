@@ -1,0 +1,820 @@
+/* راسخ — screens.js : الشاشات */
+(function (root) {
+  'use strict';
+  const D = document;
+  const S = root.Store, SR = root.SRS, P = root.Plan, U = root.UI, E = root.Extract;
+  const Screens = {};
+
+  function view(html, binder) {
+    const v = D.getElementById('view');
+    v.innerHTML = html;
+    window.scrollTo({ top: 0 });
+    if (binder) binder(v);
+  }
+
+  function esc(s) { return U.esc(s); }
+  function qfmt(q) { return esc(q).replace(/⬜⬜|⬜/g, '<span style="color:var(--teal)">⬜⬜</span>'); }
+
+  /* ============================ اليوم ============================ */
+  Screens.today = function () {
+    const st = S.get();
+    const now = Date.now();
+    const cards = st.cards.filter((c) => !c.suspended);
+    const due = cards.filter((c) => SR.isDue(c, now)).length;
+    const fresh = cards.filter(SR.isNew).length;
+    const queue = SR.buildQueue(cards, { newLimit: st.profile.newPerDay, max: 60 });
+    const today = S.todayStats();
+    const goal = Math.max(10, st.profile.dailyGoal);
+    const pct = Math.min(1, today.cards / goal);
+    const streak = S.streak();
+    const examSubs = st.subjects.filter((s) => s.examAt && s.examAt > now).sort((a, b) => a.examAt - b.examAt);
+    const nextExam = examSubs[0];
+    const quick = queue[0];
+
+    if (!st.subjects.length) return Screens.firstRun();
+
+    let h = '<div class="stack">';
+    h += '<section class="card hero fadein">' +
+      '<div class="hero-top">' +
+        U.ring(pct, 88, 8, '<div><div class="ring-n">' + today.cards + '</div><div class="ring-l">من ' + goal + '</div></div>') +
+        '<div class="hero-txt">' +
+          '<span class="kicker">' + U.greeting() + ' يا ' + esc(st.profile.name) + ' · ' + U.arDate(now, true) + '</span>' +
+          '<h2>' + (queue.length ? 'عندك ' + queue.length + ' بطاقة تستاهل دماغك النهاردة' : 'مفيش حاجة مستحقة — يوم راحة مشروع') + '</h2>' +
+          '<p>' + (queue.length ? (due ? due + ' على وشك تنسيهم' : 'بطاقات جديدة') + ' · ' + U.mins(today.min) + ' النهاردة' : 'تقدر تضيف محتوى جديد أو تراجع الأضعف') + '</p>' +
+        '</div>' +
+      '</div>' +
+      '<div class="hero-actions">' +
+        '<button class="btn primary" data-act="start">' + (queue.length ? 'ابدأ الاستدعاء' : 'راجع الأضعف') + '</button>' +
+        (quick ? '<button class="btn" data-act="minute">دقيقة واحدة</button>' : '') +
+      '</div>' +
+    '</section>';
+
+    h += '<div class="tiles">' +
+      '<div class="tile violet"><div class="v">' + due + '</div><div class="k">مستحق دلوقتي</div></div>' +
+      '<div class="tile teal"><div class="v">' + U.mins(today.min) + '</div><div class="k">مذاكرة النهاردة</div></div>' +
+      '<div class="tile gold"><div class="v">' + streak + '</div><div class="k">يوم متواصل</div></div>' +
+    '</div>';
+
+    if (nextExam) {
+      const hours = Math.max(0, Math.ceil((nextExam.examAt - now) / 3600000));
+      h += '<section class="card" style="border-color:' + nextExam.color + '44;background:radial-gradient(120% 120% at 0% 0%,' + nextExam.color + '22,transparent 60%),linear-gradient(160deg,var(--panel),var(--panel-2))">' +
+        '<div class="row between">' +
+          '<div><div class="kicker">أقرب امتحان</div><h3 style="font-size:17px;margin-top:2px">' + esc(nextExam.emoji + ' ' + nextExam.name) + '</h3>' +
+          '<p class="small muted" style="margin-top:3px">' + U.arDateTime(nextExam.examAt) + ' · فاضل ' + U.untilText(nextExam.examAt) + '</p></div>' +
+          '<div style="text-align:center"><div class="mono" style="font-family:var(--ff-display);font-weight:900;font-size:26px;color:' + nextExam.color + '">' + hours + '</div><div class="xs muted">ساعة</div></div>' +
+        '</div>' +
+        '<button class="btn soft block" style="margin-top:12px" data-act="plan" data-sub="' + nextExam.id + '">' + U.icon('moon', 18) + ' خطة ليلة الامتحان</button>' +
+      '</section>';
+    }
+
+    if (quick) {
+      h += '<section class="card" id="minuteCard">' +
+        '<div class="card-h"><span class="badge">استدعاء سريع</span><span class="grow"></span><span class="xs muted">دقيقة واحدة</span></div>' +
+        '<div id="minuteBody">' + minuteBody(quick) + '</div>' +
+      '</section>';
+    }
+
+    const subs = st.subjects.filter((s) => st.cards.some((c) => c.subjectId === s.id));
+    if (subs.length) {
+      h += '<div class="section-head"><h2>خريطة النسيان</h2><a class="link" href="#/map">الخريطة كلها</a></div>';
+      h += '<div class="stack sm">';
+      subs.slice(0, 4).forEach((s) => {
+        const curve = P.forgettingCurve(s.id, 6, now);
+        const stt = P.subjectStats(s.id, now);
+        const rl = P.riskLabel(stt.mastery);
+        h += '<a class="card tight" href="#/subject/' + s.id + '" style="display:flex;gap:12px;align-items:center">' +
+          '<div style="flex:0 0 auto">' + U.ring(stt.mastery, 44, 5, '') + '</div>' +
+          '<div class="grow" style="min-width:0"><div class="row between"><b style="font-size:14px">' + esc(s.name) + '</b><span class="badge ' + rl.cls + '">' + rl.t + '</span></div>' +
+          '<div style="margin-top:4px">' + U.sparkline(curve, { h: 26 }) + '</div>' +
+          '<div class="xs muted" style="margin-top:2px">متوقع تفتكر ' + Math.round(curve[curve.length - 1] * 100) + '% بعد ٦ أيام · ' + stt.due + ' مستحق</div></div>' +
+        '</a>';
+      });
+      h += '</div>';
+    }
+
+    h += '<div class="section-head"><h2>استمرارك</h2><a class="link" href="#/stats">التفاصيل</a></div>';
+    h += '<section class="card tight">' + U.heatmap(12) +
+      '<div class="heat-legend">أقل <i style="width:10px;height:10px;border-radius:3px;background:rgba(255,255,255,.06);display:inline-block"></i><i style="width:10px;height:10px;border-radius:3px;background:rgba(139,92,255,.5);display:inline-block"></i><i style="width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,#8b5cff,#25e0c8);display:inline-block"></i> أكتر</div>' +
+      '</section>';
+    h += '</div>';
+
+    view(h, (v) => {
+      const sb = v.querySelector('[data-act="start"]');
+      if (sb) sb.onclick = () => { U.haptic(); root.Review.start({}); };
+      const mb = v.querySelector('[data-act="minute"]');
+      if (mb) mb.onclick = () => { U.haptic(); root.Review.start({ cardIds: [quick.id] }); };
+      const pb = v.querySelector('[data-act="plan"]');
+      if (pb) pb.onclick = () => { location.hash = '#/exam?sub=' + pb.dataset.sub; };
+      bindMinute(quick);
+    });
+  };
+
+  function minuteBody(card) {
+    const sub = S.getSubject(card.subjectId);
+    return '<div class="qmeta" style="margin-bottom:8px">' +
+        (sub ? '<span class="badge">' + esc(sub.emoji + ' ' + sub.name) + '</span>' : '') +
+        '<span class="badge">' + esc(card.heading || 'بطاقة') + '</span></div>' +
+      '<div style="font-family:var(--ff-display);font-weight:800;font-size:17px;line-height:1.6">' + qfmt(card.q) + '</div>' +
+      '<div id="minuteAnswer" hidden style="margin-top:10px" class="atext">' + esc(card.a).replace(/\n/g, '<br>') + '</div>' +
+      '<div class="row" style="gap:8px;margin-top:12px" id="minuteBtns">' +
+        '<button class="btn primary grow" data-act="m-reveal">أظهر</button>' +
+        '<button class="btn ghost" data-act="m-full">الجلسة كلها</button>' +
+      '</div>';
+  }
+
+  function bindMinute(card) {
+    const v = D.getElementById('view');
+    const rev = v.querySelector('[data-act="m-reveal"]');
+    const full = v.querySelector('[data-act="m-full"]');
+    if (full) full.onclick = () => root.Review.start({});
+    if (!rev) return;
+    rev.onclick = () => {
+      D.getElementById('minuteAnswer').hidden = false;
+      D.getElementById('minuteBtns').innerHTML = '<button class="btn ghost grow" data-act="m-again">نسيت</button><button class="btn primary grow" data-act="m-ok">افتكرتها</button>';
+      const doGrade = (g) => {
+        SR.schedule(card.srs, g, Date.now());
+        if (g >= 3) card.hist.ok++; else card.hist.again++;
+        S.logReview(card.id, card.subjectId, g - 1, 9000);
+        U.haptic();
+        U.toast(g >= 3 ? 'تمام — رجعت في وقتها' : 'هتيجي تاني قريب');
+        Screens.today();
+      };
+      v.querySelector('[data-act="m-again"]').onclick = () => doGrade(1);
+      v.querySelector('[data-act="m-ok"]').onclick = () => doGrade(3);
+    };
+  }
+
+  /* ============================ أول مرة ============================ */
+  const SEED_SUBJECTS = [
+    ['CO101 — مقدمة علوم الحاسب', '💻'],
+    ['MA104 — رياضيات متقطعة', '🔢'],
+    ['Electronics 1', '⚡'],
+    ['مبادئ الإدارة', '📊'],
+    ['IT Essentials', '🖥️'],
+    ['Calculus', '📐'],
+    ['Math 0', '➗'],
+    ['Aptech Computer Skills', '🧩'],
+    ['قضايا مجتمعية', '🌍']
+  ];
+
+  Screens.firstRun = function () {
+    const st = S.get();
+    const h = '<div class="stack">' +
+      '<div class="fadein" style="padding:18px 4px 0">' +
+        '<div class="kicker">أهلاً يا ' + esc(st.profile.name) + '</div>' +
+        '<div class="hero-title" style="margin-top:6px">ذاكر <span class="hl">بالاستدعاء</span><br>مش بإعادة القراءة</div>' +
+        '<p class="muted" style="margin-top:10px;font-size:14px;line-height:1.8">أغلب الناس بتذاكر بإعادة القراءة — أضعف طريقة. راسخ بيحوّل محاضرتك لأسئلة، ويقولك كل يوم تذاكر إيه بالظبط قبل ما تنساه.</p>' +
+      '</div>' +
+      '<div class="card fadein d1"><div class="card-h"><h3>١ · اختار موادك</h3></div>' +
+        '<div class="chips" id="seedChips">' + SEED_SUBJECTS.map((s, i) => '<button class="chip" data-i="' + i + '">' + s[1] + ' ' + esc(s[0]) + '</button>').join('') + '</div>' +
+        '<div class="row" style="gap:8px;margin-top:10px"><input class="input grow" id="newSub" placeholder="أو اكتب اسم مادة تانية"><button class="btn sm" data-act="addSub">إضافة</button></div>' +
+      '</div>' +
+      '<div class="card fadein d2"><div class="card-h"><h3>٢ · إيه اللي جوه التطبيق</h3></div>' +
+        '<div class="stack sm small">' +
+          '<div class="row"><span style="font-size:17px">🧠</span><span class="grow">استدعاء مش قراءة — التطبيق يسألك، انت تجاوب.</span></div>' +
+          '<div class="row"><span style="font-size:17px">⏳</span><span class="grow">جدولة ذكية: كل بطاقة ترجعلك قبل ما تنساها بالظبط.</span></div>' +
+          '<div class="row"><span style="font-size:17px">🗺️</span><span class="grow">خريطة نقاط ضعفك قبل الامتحان.</span></div>' +
+          '<div class="row"><span style="font-size:17px">🌙</span><span class="grow">خطة ليلة الامتحان: الوقت اللي فاضل يتحوّل لخطة ساعة بساعة.</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<button class="btn primary block fadein d3" data-act="go" disabled id="goBtn">ابدأ</button>' +
+      '<p class="xs muted" style="text-align:center">كل حاجة على جهازك — مفيش حساب، مفيش سيرفر، ويشتغل بدون نت.</p>' +
+    '</div>';
+    view(h, (v) => {
+      const chosen = new Set();
+      v.querySelectorAll('#seedChips .chip').forEach((b) => {
+        b.onclick = () => {
+          const name = SEED_SUBJECTS[parseInt(b.dataset.i, 10)][0];
+          if (chosen.has(name)) { chosen.delete(name); b.classList.remove('on'); }
+          else { chosen.add(name); b.classList.add('on'); }
+          const gb = D.getElementById('goBtn');
+          gb.disabled = chosen.size === 0;
+          gb.textContent = chosen.size ? 'ابدأ بـ ' + chosen.size + ' مواد' : 'ابدأ';
+        };
+      });
+      v.querySelector('[data-act="addSub"]').onclick = () => {
+        const inp = D.getElementById('newSub');
+        const name = inp.value.trim();
+        if (!name) return;
+        const found = SEED_SUBJECTS.find((s) => s[0] === name);
+        S.addSubject(name, { emoji: found ? found[1] : '📘' });
+        inp.value = '';
+        U.toast('اتضافت: ' + name);
+        const gb = D.getElementById('goBtn');
+        gb.disabled = false;
+        gb.textContent = 'ابدأ';
+      };
+      D.getElementById('goBtn').onclick = () => {
+        chosen.forEach((name) => {
+          const found = SEED_SUBJECTS.find((s) => s[0] === name);
+          S.addSubject(name, { emoji: found ? found[1] : '📘' });
+        });
+        S.get().profile.onboarded = true;
+        S.save();
+        location.hash = '#/subjects';
+        root.App.route();
+      };
+    });
+  };
+
+  /* ============================ المواد ============================ */
+  Screens.subjects = function () {
+    const st = S.get();
+    const now = Date.now();
+    let h = '<div class="stack">';
+    h += '<div class="row between" style="margin:2px 2px 0"><h2 style="font-size:19px">موادّك (' + st.subjects.length + ')</h2>' +
+      '<button class="btn sm soft" data-act="add">' + U.icon('plus', 16) + ' مادة</button></div>';
+    if (!st.subjects.length) {
+      h += '<div class="empty"><div class="glyph">📚</div><h3>ابدأ بمادة واحدة</h3><p>ضيف مادة، وبعدها الصق محاضرة أو ملزمة وهنحوّلها لأسئلة.</p><button class="btn primary" data-act="add">ضيف مادة</button></div>';
+    } else {
+      h += '<div class="sub-grid">';
+      st.subjects.forEach((s) => {
+        const cards = st.cards.filter((c) => c.subjectId === s.id && !c.suspended);
+        const due = cards.filter((c) => SR.isDue(c, now) || SR.isNew(c)).length;
+        const stt = P.subjectStats(s.id, now);
+        const exam = s.examAt && s.examAt > now ? U.untilText(s.examAt) : null;
+        h += '<a class="sub" href="#/subject/' + s.id + '">' +
+          '<div class="glyph" style="--sc:' + s.color + '">' + esc(s.emoji) + '</div>' +
+          '<div class="body"><h3>' + esc(s.name) + '</h3>' +
+            '<div class="meta">' +
+              '<span class="badge">' + cards.length + ' بطاقة</span>' +
+              (due ? '<span class="badge due">' + due + ' مستحق</span>' : '<span class="badge ok">متظبط</span>') +
+              (exam ? '<span class="badge warn">امتحان ' + exam + '</span>' : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="mring">' + U.ring(stt.mastery, 42, 5, '') + '</div>' +
+        '</a>';
+      });
+      h += '</div>';
+    }
+    h += '</div>';
+    view(h, (v) => {
+      v.querySelectorAll('[data-act="add"]').forEach((b) => (b.onclick = addSubjectSheet));
+    });
+  };
+
+  function addSubjectSheet() {
+    const EMOJIS = ['📘', '💻', '🔢', '⚡', '📊', '🖥️', '🧪', '🌍', '🧠', '📐', '🎨', '⚖️'];
+    U.sheet('<h2>مادة جديدة</h2><p class="sub">اسمها زي ما بتحب تناديها.</p>' +
+      '<label class="field"><span>الاسم</span><input class="input" id="sName" placeholder="مثال: مبادئ الإدارة"></label>' +
+      '<div class="field"><span>أيقونة</span><div class="emoji-pick" id="emojiPick">' + EMOJIS.map((e, i) => '<button data-e="' + e + '" class="' + (i === 0 ? 'on' : '') + '">' + e + '</button>').join('') + '</div></div>' +
+      '<div class="field"><span>لون</span><div class="color-pick" id="colorPick">' + S.PALETTE.map((c, i) => '<button data-c="' + c + '" style="background:' + c + '" class="' + (i === 0 ? 'on' : '') + '"></button>').join('') + '</div></div>' +
+      '<label class="field"><span>تاريخ الامتحان (اختياري)</span><input class="input" id="sExam" type="datetime-local"></label>' +
+      '<button class="btn primary block" data-x="save">ضيف</button>',
+      { after: (b) => {
+        let emoji = EMOJIS[0], color = S.PALETTE[0];
+        b.querySelectorAll('#emojiPick button').forEach((x) => (x.onclick = () => {
+          b.querySelectorAll('#emojiPick button').forEach((y) => y.classList.remove('on'));
+          x.classList.add('on'); emoji = x.dataset.e;
+        }));
+        b.querySelectorAll('#colorPick button').forEach((x) => (x.onclick = () => {
+          b.querySelectorAll('#colorPick button').forEach((y) => y.classList.remove('on'));
+          x.classList.add('on'); color = x.dataset.c;
+        }));
+        b.querySelector('[data-x="save"]').onclick = () => {
+          const name = b.querySelector('#sName').value.trim();
+          if (!name) { U.toast('اكتب اسم المادة'); return; }
+          const ex = b.querySelector('#sExam').value;
+          S.addSubject(name, { emoji, color, examAt: ex ? new Date(ex).getTime() : null });
+          U.closeSheet();
+          U.toast('اتضافت');
+          root.App.route();
+        };
+      } });
+  }
+
+  /* ============================ مادة ============================ */
+  Screens.subject = function (id, tab) {
+    const st = S.get();
+    const s = S.getSubject(id);
+    if (!s) { location.hash = '#/subjects'; return; }
+    const now = Date.now();
+    const cards = st.cards.filter((c) => c.subjectId === id && !c.suspended);
+    const stt = P.subjectStats(id, now);
+    tab = tab || 'cards';
+    const due = cards.filter((c) => SR.isDue(c, now) || SR.isNew(c)).length;
+
+    let h = '<div class="stack">';
+    h += '<section class="card hero" style="border-color:' + s.color + '33">' +
+      '<div class="hero-top">' +
+        U.ring(stt.mastery, 84, 8, '<div><div class="ring-n" style="color:' + s.color + '">' + Math.round(stt.mastery * 100) + '</div><div class="ring-l">إتقان %</div></div>') +
+        '<div class="hero-txt"><h2 style="font-size:22px">' + esc(s.emoji + ' ' + s.name) + '</h2>' +
+        '<p>' + cards.length + ' بطاقة · ' + due + ' مستحق' + (s.examAt ? ' · امتحان ' + U.untilText(s.examAt) : '') + '</p></div>' +
+      '</div>' +
+      '<div class="hero-actions">' +
+        '<button class="btn primary" data-act="study">' + (due ? 'ذاكر ' + Math.min(due, 60) : 'مراجعة') + '</button>' +
+        '<button class="btn" data-act="import">' + U.icon('plus', 18) + ' محتوى</button>' +
+      '</div>' +
+    '</section>';
+
+    h += '<div class="seg" id="subTabs">' +
+      [['cards', 'البطاقات'], ['sources', 'المصادر'], ['map', 'الخريطة']].map((x) =>
+        '<button data-t="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>';
+
+    if (tab === 'cards') {
+      if (!cards.length) {
+        h += '<div class="empty"><div class="glyph">✍️</div><h3>مفيش بطاقات لسه</h3><p>الصق محاضرة أو ملزمة، والتطبيق هيحوّلها لأسئلة استدعاء.</p><button class="btn primary" data-act="import">ضيف محتوى</button></div>';
+      } else {
+        h += '<input class="input" id="cardSearch" placeholder="دوّر في البطاقات…">';
+        h += '<div class="list" id="cardList">' + cards.slice().reverse().map((c) => {
+          const m = SR.mastery(c);
+          const col = m < 0.35 ? 'var(--rose)' : m < 0.65 ? 'var(--gold)' : 'var(--green)';
+          const ico = c.kind === 'def' ? '📖' : c.kind === 'list' ? '📋' : c.kind === 'num' ? '🔢' : c.kind === 'why' ? '🤔' : '⬜';
+          return '<button class="lrow" data-card="' + c.id + '">' +
+            '<span class="ico" style="background:' + col + '22;color:' + col + '">' + ico + '</span>' +
+            '<span class="t"><b>' + esc(c.q.slice(0, 90)) + '</b><span>' + esc((c.heading || c.term || '').slice(0, 40)) + (c.suspended ? ' · موقوفة' : '') + '</span></span>' +
+            '<span class="end">' + Math.round(m * 100) + '%</span></button>';
+        }).join('') + '</div>';
+      }
+    } else if (tab === 'sources') {
+      const srcs = st.sources.filter((x) => x.subjectId === id);
+      h += '<button class="btn block soft" data-act="import">' + U.icon('plus', 18) + ' استورد محاضرة أو ملزمة</button>';
+      if (!srcs.length) h += '<div class="empty"><div class="glyph">📄</div><h3>مفيش مصادر</h3><p>كل محاضرة تضيفها بتتحفظ هنا مع البطاقات اللي طلعت منها.</p></div>';
+      else h += '<div class="list">' + srcs.slice().reverse().map((x) =>
+        '<div class="lrow"><span class="ico">📄</span><span class="t"><b>' + esc(x.title) + '</b><span>' + x.cards + ' بطاقة · ' + U.arDate(x.createdAt) + '</span></span>' +
+        '<button class="icon-btn" data-delsrc="' + x.id + '" aria-label="حذف المصدر" style="width:32px;height:32px">' + U.icon('trash', 16) + '</button></div>').join('') + '</div>';
+    } else {
+      h += termMap(id);
+      const curve = P.forgettingCurve(id, 7, now);
+      h += '<section class="card tight"><div class="card-h"><h3>منحنى النسيان</h3></div>' + U.sparkline(curve, { h: 44 }) +
+        '<div class="row between xs muted" style="margin-top:6px"><span>النهاردة ' + Math.round(curve[0] * 100) + '%</span><span>بعد أسبوع ' + Math.round(curve[curve.length - 1] * 100) + '%</span></div>' +
+        '<p class="xs muted" style="margin-top:8px">ده متوسط احتمال إنك تفتكر بطاقات المادة لو مذاكرتهاش. كل ما الخط ينزل أسرع، كل ما محتاج مراجعة أقرب.</p></section>';
+    }
+    h += '</div>';
+
+    view(h, (v) => {
+      v.querySelectorAll('#subTabs button').forEach((b) => (b.onclick = () => Screens.subject(id, b.dataset.t)));
+      const st1 = v.querySelector('[data-act="study"]');
+      if (st1) st1.onclick = () => root.Review.start({ subjectId: id });
+      v.querySelectorAll('[data-act="import"]').forEach((b) => (b.onclick = () => { location.hash = '#/import/' + id; }));
+      v.querySelectorAll('[data-delsrc]').forEach((b) => (b.onclick = () => {
+        const srcId = b.dataset.delsrc;
+        const n = S.get().cards.filter((c) => c.sourceId === srcId).length;
+        U.sheet('<h2>تحذف المصدر؟</h2><p class="sub">هيتشال معاه ' + n + ' بطاقة.</p><div class="row" style="gap:8px"><button class="btn ghost grow" data-x="no">لأ</button><button class="btn danger grow" data-x="yes">احذف</button></div>',
+          { after: (bb) => {
+            bb.querySelector('[data-x="no"]').onclick = U.closeSheet;
+            bb.querySelector('[data-x="yes"]').onclick = () => { S.removeSource(srcId); U.closeSheet(); Screens.subject(id, 'sources'); };
+          } });
+      }));
+      const cs = v.querySelector('#cardSearch');
+      if (cs) cs.oninput = () => {
+        const q = E.normAr(cs.value);
+        v.querySelectorAll('#cardList [data-card]').forEach((row) => {
+          const card = S.getCard(row.dataset.card);
+          row.style.display = !q || E.normAr(card.q + ' ' + card.a).includes(q) ? '' : 'none';
+        });
+      };
+      v.querySelectorAll('[data-card]').forEach((row) => (row.onclick = () => cardSheet(row.dataset.card, () => Screens.subject(id, tab))));
+    });
+  };
+
+  function cardSheet(cardId, after) {
+    const card = S.getCard(cardId);
+    if (!card) return;
+    const m = Math.round(SR.mastery(card) * 100);
+    U.sheet('<h2>البطاقة</h2><p class="sub">' + esc(card.heading || card.term || '') + ' · إتقان ' + m + '%</p>' +
+      '<label class="field"><span>السؤال</span><textarea class="input" id="cq" style="min-height:80px">' + esc(card.q) + '</textarea></label>' +
+      '<label class="field"><span>الإجابة</span><textarea class="input" id="ca" style="min-height:80px">' + esc(card.a) + '</textarea></label>' +
+      '<div class="row" style="gap:8px;margin-bottom:8px">' +
+        '<button class="btn primary grow" data-x="save">احفظ</button>' +
+        '<button class="btn ghost" data-x="suspend">' + (card.suspended ? 'رجّعها' : 'وقّفها') + '</button>' +
+        '<button class="btn danger" data-x="del">' + U.icon('trash', 18) + '</button>' +
+      '</div>' +
+      (card.src ? '<p class="srcnote">' + esc(card.src) + '</p>' : ''),
+      { after: (b) => {
+        b.querySelector('[data-x="save"]').onclick = () => {
+          const q = b.querySelector('#cq').value.trim(), a = b.querySelector('#ca').value.trim();
+          if (!q || !a) { U.toast('السؤال والإجابة مطلوبين'); return; }
+          S.updateCard(card.id, { q, a, conf: 1 });
+          U.closeSheet(); U.toast('اتعدلت'); if (after) after();
+        };
+        b.querySelector('[data-x="suspend"]').onclick = () => {
+          S.updateCard(card.id, { suspended: !card.suspended });
+          U.closeSheet(); U.toast(card.suspended ? 'رجعت للمراجعة' : 'اتوقفت'); if (after) after();
+        };
+        b.querySelector('[data-x="del"]').onclick = () => {
+          S.removeCard(card.id); U.closeSheet(); U.toast('اتمسحت'); if (after) after();
+        };
+      } });
+  }
+
+  /* ============================ خريطة المصطلحات ============================ */
+  function termMap(subjectId) {
+    const now = Date.now();
+    const stt = P.subjectStats(subjectId, now);
+    const terms = stt.terms.slice(0, 16);
+    if (!terms.length) return '<div class="empty"><div class="glyph">🗺️</div><h3>الخريطة فاضية</h3><p>ضيف محتوى الأول، وبعدها هتشوف المصطلحات اللي محتاجة شغل.</p></div>';
+    const W = 340, H = 260;
+    const maxCards = Math.max.apply(null, terms.map((t) => t.cards));
+    const placed = [];
+    const rand = (i) => { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); };
+    terms.forEach((t, i) => {
+      const r = 16 + Math.sqrt(t.cards / maxCards) * 30;
+      let cx, cy, tries = 0;
+      do {
+        const ang = i * 2.399 + rand(i) * 0.8;
+        const rad = 26 + Math.sqrt(i + 0.4) * 42 + rand(i + 7) * 12;
+        cx = W / 2 + Math.cos(ang) * rad * 1.18;
+        cy = H / 2 + Math.sin(ang) * rad * 0.82;
+        cx = Math.max(r + 6, Math.min(W - r - 6, cx));
+        cy = Math.max(r + 6, Math.min(H - r - 6, cy));
+        tries++;
+      } while (tries < 40 && placed.some((p) => Math.hypot(p.x - cx, p.y - cy) < p.r + r + 3));
+      placed.push({ x: cx, y: cy, r, t });
+    });
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="خريطة نقاط الضعف">' +
+      '<defs><radialGradient id="mg" cx="50%" cy="0%" r="90%"><stop offset="0" stop-color="#8b5cff" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#mg)"/>';
+    placed.forEach((p) => {
+      const m = p.t.mastery;
+      const col = m < 0.35 ? '#ff6b8b' : m < 0.6 ? '#ffc861' : m < 0.82 ? '#8b5cff' : '#3ddc97';
+      const label = p.t.term.length > 16 ? p.t.term.slice(0, 15) + '…' : p.t.term;
+      const fs = Math.max(8, Math.min(12, p.r / 2.6));
+      svg += '<g class="bub" data-term="' + esc(p.t.term) + '">' +
+        '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.r.toFixed(1) + '" fill="' + col + '" fill-opacity="' + (0.14 + (1 - m) * 0.22).toFixed(2) + '" stroke="' + col + '" stroke-opacity=".55" stroke-width="1.2"/>' +
+        '<text x="' + p.x.toFixed(1) + '" y="' + (p.y + fs * 0.35).toFixed(1) + '" text-anchor="middle" font-size="' + fs.toFixed(1) + '" fill="#f4f1ff" font-family="Readex Pro, sans-serif">' + esc(label) + '</text>' +
+        '<text x="' + p.x.toFixed(1) + '" y="' + (p.y + p.r - 4).toFixed(1) + '" text-anchor="middle" font-size="8" fill="rgba(255,255,255,.55)" font-family="Readex Pro, sans-serif">' + p.t.cards + '</text>' +
+        '</g>';
+    });
+    svg += '</svg>';
+    return '<section class="card tight" style="padding:10px">' + svg +
+      '<div class="map-legend"><span><i style="background:#ff6b8b"></i>ضعيف</span><span><i style="background:#ffc861"></i>متوسط</span><span><i style="background:#8b5cff"></i>كويس</span><span><i style="background:#3ddc97"></i>راسخ</span></div>' +
+      '<p class="xs muted" style="text-align:center;margin-top:6px">دوس على أي دايرة تذاكر بطاقاتها لوحدها</p></section>';
+  }
+
+  /* ============================ الخريطة ============================ */
+  Screens.map = function () {
+    const st = S.get();
+    const now = Date.now();
+    const subs = st.subjects.filter((s) => st.cards.some((c) => c.subjectId === s.id));
+    let h = '<div class="stack">';
+    if (!subs.length) {
+      h += '<div class="empty"><div class="glyph">🗺️</div><h3>الخريطة هتظهر لما تضيف محتوى</h3><p>ضيف مادة ومحاضرة، وهنرسملك خريطة نقاط ضعفك.</p><a class="btn primary" href="#/subjects">روح لموادّي</a></div></div>';
+      return view(h);
+    }
+    const all = subs.map((s) => P.subjectStats(s.id, now));
+    const weakest = subs.slice().sort((a, b) => P.subjectStats(a.id, now).mastery - P.subjectStats(b.id, now).mastery)[0];
+    const totalDue = all.reduce((a, x) => a + x.due + x.fresh, 0);
+
+    h += '<section class="card hero"><div class="kicker">قبل الامتحان</div>' +
+      '<h2 style="font-size:20px;margin-top:3px">أضعف مادة عندك: ' + esc(weakest.name) + '</h2>' +
+      '<p class="small muted" style="margin-top:4px">' + totalDue + ' بطاقة محتاجة شغل على مستوى كل المواد. الخريطة دي بتقولك تبدأ منين.</p>' +
+      '<div class="hero-actions"><button class="btn primary" data-act="plan">' + U.icon('moon', 18) + ' اعمل خطة ليلة الامتحان</button></div></section>';
+
+    subs.forEach((s) => {
+      const stt = P.subjectStats(s.id, now);
+      const curve = P.forgettingCurve(s.id, 7, now);
+      const drop = Math.round((curve[0] - curve[curve.length - 1]) * 100);
+      h += '<section class="card">' +
+        '<div class="card-h"><h3>' + esc(s.emoji + ' ' + s.name) + '</h3><span class="grow"></span>' +
+        '<span class="badge ' + P.riskLabel(stt.mastery).cls + '">' + P.riskLabel(stt.mastery).t + '</span></div>' +
+        '<div class="row" style="gap:12px;align-items:flex-start">' +
+          '<div class="grow" style="min-width:0">' + U.sparkline(curve, { h: 40 }) +
+            '<div class="xs muted" style="margin-top:4px">لو مذاكرتش: هتفقد ' + Math.max(0, drop) + '% خلال أسبوع · إتقان ' + Math.round(stt.mastery * 100) + '%</div>' +
+          '</div>' +
+          '<button class="btn sm soft" data-study="' + s.id + '">ذاكر</button>' +
+        '</div>' +
+        termMap(s.id) +
+      '</section>';
+    });
+    h += '</div>';
+    view(h, (v) => {
+      v.querySelectorAll('[data-study]').forEach((b) => (b.onclick = () => root.Review.start({ subjectId: b.dataset.study })));
+      const pb = v.querySelector('[data-act="plan"]');
+      if (pb) pb.onclick = () => { location.hash = '#/exam'; };
+      v.querySelectorAll('[data-term]').forEach((g) => (g.onclick = () => {
+        const term = g.dataset.term;
+        const card = S.get().cards.find((c) => (c.term === term || c.heading === term) && !c.suspended);
+        if (card) root.Review.start({ subjectId: card.subjectId, term });
+      }));
+    });
+  };
+
+  /* ============================ استيراد ============================ */
+  Screens.import = function (subjectId) {
+    const st = S.get();
+    const s = S.getSubject(subjectId);
+    if (!s) { location.hash = '#/subjects'; return; }
+    let h = '<div class="stack">' +
+      '<section class="card"><div class="card-h"><h3>استورد محتوى — ' + esc(s.name) + '</h3></div>' +
+        '<label class="field"><span>عنوان المحاضرة</span><input class="input" id="impTitle" placeholder="مثال: المحاضرة ٥ — التنظيم"></label>' +
+        '<label class="field"><span>النص (الصق المحاضرة أو الملزمة هنا)</span><textarea class="input" id="impText" placeholder="الصق هنا… كل ما النص يكون منظم بعناوين ونقاط، كل ما الأسئلة تطلع أحسن"></textarea></label>' +
+        '<div class="row between" style="gap:8px;margin-bottom:10px">' +
+          '<label class="btn sm ghost" style="cursor:pointer">' + U.icon('upload', 16) + ' من ملف نصي' +
+            '<input type="file" id="impFile" accept=".txt,.md,.csv,text/plain" hidden></label>' +
+          '<span class="xs muted" id="impCount">0 كلمة</span>' +
+        '</div>' +
+        '<div class="field"><span>كثافة الأسئلة</span><div class="seg" id="densSeg">' +
+          '<button data-d="light">خفيف</button><button data-d="normal" class="on">متوسط</button><button data-d="rich">غني</button></div></div>' +
+        '<button class="btn primary block" data-act="gen">حوّلها أسئلة</button>' +
+        '<p class="xs muted" style="margin-top:8px">الاستخراج بيتم على جهازك. بيركّز على التعريفات والقوائم والأرقام والأسباب — مش سحر، فراجعه قبل الحفظ.</p>' +
+      '</section>' +
+      '<div id="preview"></div>' +
+      '</div>';
+    view(h, (v) => {
+      let density = 'normal';
+      let extracted = null;
+      const ta = D.getElementById('impText');
+      const cnt = D.getElementById('impCount');
+      const updateCount = () => { cnt.textContent = (ta.value.trim().split(/\s+/).filter(Boolean).length) + ' كلمة'; };
+      ta.oninput = updateCount;
+      D.getElementById('impFile').onchange = (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+          ta.value = String(rd.result || '');
+          updateCount();
+          if (!D.getElementById('impTitle').value) D.getElementById('impTitle').value = f.name.replace(/\.[^.]+$/, '');
+        };
+        rd.readAsText(f, 'utf-8');
+      };
+      v.querySelectorAll('#densSeg button').forEach((b) => (b.onclick = () => {
+        v.querySelectorAll('#densSeg button').forEach((x) => x.classList.remove('on'));
+        b.classList.add('on'); density = b.dataset.d;
+      }));
+      v.querySelector('[data-act="gen"]').onclick = () => {
+        const text = ta.value.trim();
+        if (text.split(/\s+/).filter(Boolean).length < 40) { U.toast('النص قصير — الصق محاضرة كاملة'); return; }
+        const res = E.run(text, { density });
+        if (!res.cards.length) { U.toast('مفيش أسئلة اتطلعت — جرّب نص أوضح أو كثافة أعلى'); return; }
+        extracted = res;
+        const title = D.getElementById('impTitle').value.trim() || ('محاضرة ' + U.arDate(Date.now()));
+        renderPreview(res, title);
+      };
+      function renderPreview(res, title) {
+        const kinds = res.stats.byKind || {};
+        const label = { def: 'تعريف', list: 'قائمة', num: 'رقم', why: 'سبب', cloze: 'إكمال', concept: 'شرح' };
+        let ph = '<section class="card"><div class="card-h"><h3>الأسئلة الجاهزة (' + res.cards.length + ')</h3></div>' +
+          '<div class="chips" style="margin-bottom:12px">' + Object.keys(kinds).map((k) => '<span class="badge">' + (label[k] || k) + ' ' + kinds[k] + '</span>').join('') + '</div>' +
+          '<div class="stack sm" id="prevList">';
+        res.cards.forEach((c, i) => {
+          ph += '<div class="card tight" data-prev="' + i + '" style="padding:11px 12px">' +
+            '<div class="row between" style="margin-bottom:4px"><span class="badge">' + (label[c.kind] || c.kind) + '</span>' +
+            '<button class="icon-btn" data-del="' + i + '" style="width:28px;height:28px" aria-label="شيل">' + U.icon('trash', 14) + '</button></div>' +
+            '<div style="font-size:14px;font-weight:600;line-height:1.6">' + qfmt(c.q) + '</div>' +
+            '<div class="small muted" style="margin-top:4px;line-height:1.7">' + esc(c.a).replace(/\n/g, ' · ') + '</div>' +
+          '</div>';
+        });
+        ph += '</div><button class="btn primary block" style="margin-top:12px" data-act="save">احفظ ' + res.cards.length + ' بطاقة</button>' +
+          '<p class="xs muted" style="margin-top:8px">شيل أي سؤال مش عاجبك — الباقي هيتحفظ ويدخل جدول المراجعة.</p></section>';
+        const pv = D.getElementById('preview');
+        pv.innerHTML = ph;
+        pv.querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => {
+          res.cards.splice(parseInt(b.dataset.del, 10), 1);
+          renderPreview(res, title);
+        }));
+        pv.querySelector('[data-act="save"]').onclick = () => {
+          const src = S.addSource({ subjectId, title, chars: ta.value.length, cards: res.cards.length });
+          res.cards.forEach((c) => S.addCard(Object.assign({ subjectId, sourceId: src.id }, c)));
+          U.toast('اتحفظت ' + res.cards.length + ' بطاقة');
+          U.haptic([12, 40, 12]);
+          location.hash = '#/subject/' + subjectId;
+          root.App.route();
+        };
+        pv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  };
+
+  /* ============================ ليلة الامتحان ============================ */
+  Screens.exam = function (params) {
+    const st = S.get();
+    const now = Date.now();
+    const preselect = params && params.sub ? [params.sub] : [];
+    const subs = st.subjects;
+    if (!subs.length) {
+      view('<div class="empty"><div class="glyph">🌙</div><h3>محتاج مادة الأول</h3><p>ضيف مادة ومحتوى، وبعدها نقدر نعمل خطة.</p><a class="btn primary" href="#/subjects">روح لموادّي</a></div>');
+      return;
+    }
+    const withExam = subs.filter((s) => s.examAt && s.examAt > now);
+    const defaultExam = withExam.length ? withExam[0].examAt : null;
+    const fmtLocal = (ts) => {
+      const d = new Date(ts);
+      const p = (n) => String(n).padStart(2, '0');
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+    };
+    const chosen = new Set(preselect.length ? preselect : (withExam.length ? [withExam[0].id] : subs.slice(0, 1).map((s) => s.id)));
+
+    let h = '<div class="stack">' +
+      '<section class="card hero"><div class="kicker">وضع ليلة الامتحان</div>' +
+        '<h2 style="font-size:20px;margin-top:3px">الوقت اللي فاضل يتحوّل خطة</h2>' +
+        '<p class="small muted" style="margin-top:4px">اختار المواد ووقت الامتحان. الخطة هتترتب على أضعف حاجة عندك، وتحسب البريك والنوم لو في وقت.</p>' +
+      '</section>' +
+      '<section class="card">' +
+        '<div class="field"><span>المواد</span><div class="chips" id="exSubs">' +
+          subs.map((s) => '<button class="chip ' + (chosen.has(s.id) ? 'on' : '') + '" data-s="' + s.id + '">' + esc(s.emoji + ' ' + s.name) + '</button>').join('') +
+        '</div></div>' +
+        '<label class="field"><span>وقت الامتحان</span><input class="input" id="exAt" type="datetime-local" value="' + fmtLocal(defaultExam || (now + 12 * 3600000)) + '"></label>' +
+        '<div class="row between" style="margin-bottom:12px"><span class="small">احسب ٥ ساعات نوم</span>' +
+          '<button class="switch on" id="exSleep" role="switch" aria-checked="true"></button></div>' +
+        '<button class="btn primary block" data-act="build">اعمل الخطة</button>' +
+      '</section>' +
+      '<div id="planOut"></div></div>';
+
+    view(h, (v) => {
+      v.querySelectorAll('#exSubs .chip').forEach((b) => (b.onclick = () => {
+        const id = b.dataset.s;
+        if (chosen.has(id)) { chosen.delete(id); b.classList.remove('on'); }
+        else { chosen.add(id); b.classList.add('on'); }
+      }));
+      const sw = D.getElementById('exSleep');
+      let sleep = true;
+      sw.onclick = () => { sleep = !sleep; sw.classList.toggle('on', sleep); sw.setAttribute('aria-checked', String(sleep)); };
+      v.querySelector('[data-act="build"]').onclick = () => {
+        const val = D.getElementById('exAt').value;
+        if (!val) { U.toast('حدد وقت الامتحان'); return; }
+        if (!chosen.size) { U.toast('اختار مادة على الأقل'); return; }
+        const plan = P.buildExamPlan({ examAt: new Date(val).getTime(), subjectIds: Array.from(chosen), sleep });
+        if (!plan) { U.toast('وقت الامتحان لازم يكون في المستقبل'); return; }
+        st.plans.unshift(plan);
+        if (st.plans.length > 6) st.plans.pop();
+        S.save();
+        renderPlan(plan);
+      };
+      if (st.plans[0] && st.plans[0].examAt > now) renderPlan(st.plans[0]);
+    });
+
+    function renderPlan(plan) {
+      const out = D.getElementById('planOut');
+      const focus = plan.blocks.filter((b) => b.kind === 'focus');
+      const doneN = focus.filter((b) => b.done).length;
+      let ph = '<section class="card"><div class="card-h"><h3>خطتك لحد الامتحان</h3><span class="grow"></span>' +
+        '<span class="badge">' + plan.covered + ' / ' + plan.dueTotal + ' بطاقة</span></div>' +
+        '<div class="tiles" style="margin-bottom:12px">' +
+          '<div class="tile"><div class="v">' + U.mins(plan.studyMinutes) + '</div><div class="k">مذاكرة</div></div>' +
+          '<div class="tile teal"><div class="v">' + focus.length + '</div><div class="k">جلسة</div></div>' +
+          '<div class="tile gold"><div class="v">' + doneN + '/' + focus.length + '</div><div class="k">خلصت</div></div>' +
+        '</div>' +
+        (plan.warnings.length ? '<div class="stack sm" style="margin-bottom:12px">' + plan.warnings.map((w) =>
+          '<div class="card tight" style="border-color:rgba(255,200,97,.28);background:rgba(255,200,97,.06);padding:10px 12px"><span class="small">' + esc(w) + '</span></div>').join('') + '</div>' : '') +
+        '<div class="tl">';
+      plan.blocks.forEach((b) => {
+        if (b.kind === 'break' || b.kind === 'sleep') {
+          ph += '<div class="tl-item brk"><div class="plan-card brk"><div class="plan-time">' + U.clock(b.start) + ' — ' + U.clock(b.end) + '</div>' +
+            '<h4>' + esc(b.label || 'بريك') + '</h4><div class="xs muted">' + esc(b.note || '') + '</div></div></div>';
+          return;
+        }
+        if (b.kind === 'exam') {
+          ph += '<div class="tl-item"><div class="plan-card" style="border-color:rgba(37,224,200,.35);background:rgba(37,224,200,.08)">' +
+            '<div class="plan-time">' + U.clock(b.start) + '</div><h4>الامتحان</h4><div class="xs muted">' + esc(b.note || '') + '</div></div></div>';
+          return;
+        }
+        if (b.kind === 'final') {
+          ph += '<div class="tl-item"><div class="plan-card"><div class="plan-time">' + U.clock(b.start) + ' — ' + U.clock(b.end) + '</div>' +
+            '<h4>' + esc(b.label) + '</h4><div class="xs muted">' + esc(b.note || '') + '</div></div></div>';
+          return;
+        }
+        const isNow = Date.now() >= b.start && Date.now() < b.end;
+        ph += '<div class="tl-item' + (isNow ? ' now' : '') + '"><div class="plan-card">' +
+          '<div class="row between"><span class="plan-time">' + U.clock(b.start) + ' — ' + U.clock(b.end) + '</span>' +
+          (b.done ? '<span class="badge ok">اتعملت</span>' : '') + '</div>' +
+          '<h4>' + esc(b.subjectName) + (b.term ? ' · ' + esc(b.term) : '') + '</h4>' +
+          '<div class="row between" style="margin-top:6px"><span class="xs muted">' + b.cards + ' بطاقة</span>' +
+          (b.done ? '' : '<button class="btn sm soft" data-block="' + b.index + '">ابدأ الجلسة</button>') + '</div></div></div>';
+      });
+      ph += '</div></section>';
+      out.innerHTML = ph;
+      out.querySelectorAll('[data-block]').forEach((btn) => (btn.onclick = () => {
+        const b = plan.blocks.find((x) => x.index === parseInt(btn.dataset.block, 10));
+        if (b) root.Review.start({ cardIds: b.cardIds, planBlockId: b.index, planId: plan.id });
+      }));
+      out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  /* ============================ تقدّمي ============================ */
+  Screens.stats = function () {
+    const st = S.get();
+    const now = Date.now();
+    const cards = st.cards;
+    let ok = 0, n = 0, min = 0;
+    Object.keys(st.days).forEach((k) => { ok += st.days[k].ok || 0; n += st.days[k].n || 0; min += st.days[k].min || 0; });
+    const acc = n ? Math.round((ok / n) * 100) : 0;
+    const mastered = cards.filter((c) => SR.mastery(c) > 0.8).length;
+    const streak = S.streak();
+    const weak = cards.filter((c) => !c.suspended && !SR.isNew(c)).sort((a, b) => SR.mastery(a) - SR.mastery(b)).slice(0, 5);
+
+    let h = '<div class="stack">';
+    h += '<section class="card hero"><div class="row between"><div><div class="kicker">إجمالي</div>' +
+      '<h2 style="font-size:22px">' + acc + '% استدعاء صحيح</h2>' +
+      '<p class="small muted">من ' + n + ' مراجعة · ' + U.mins(min) + ' مذاكرة</p></div>' +
+      '<div style="text-align:center"><div style="font-family:var(--ff-display);font-weight:900;font-size:34px;color:var(--gold)">' + streak + '</div><div class="xs muted">يوم متواصل</div></div></div>' +
+      '</section>';
+    h += '<div class="tiles">' +
+      '<div class="tile"><div class="v">' + cards.length + '</div><div class="k">بطاقة</div></div>' +
+      '<div class="tile teal"><div class="v">' + mastered + '</div><div class="k">راسخة</div></div>' +
+      '<div class="tile violet"><div class="v">' + st.subjects.length + '</div><div class="k">مادة</div></div>' +
+    '</div>';
+    h += '<div class="section-head"><h2>آخر ١٦ أسبوع</h2></div><section class="card tight">' + U.heatmap(16) + '</section>';
+
+    if (cards.length) {
+      h += '<div class="section-head"><h2>الإتقان لكل مادة</h2></div><section class="card">';
+      st.subjects.forEach((s) => {
+        const stt = P.subjectStats(s.id, now);
+        if (!stt.cards) return;
+        h += '<div style="margin-bottom:11px"><div class="row between xs" style="margin-bottom:4px"><span>' + esc(s.emoji + ' ' + s.name) + '</span><span class="muted">' + Math.round(stt.mastery * 100) + '%</span></div>' +
+          '<div class="bar"><i style="width:' + Math.round(stt.mastery * 100) + '%"></i></div></div>';
+      });
+      h += '</section>';
+    }
+
+    if (weak.length) {
+      h += '<div class="section-head"><h2>أضعف ٥ بطاقات</h2></div><div class="list">' +
+        weak.map((c) => {
+          const m = Math.round(SR.mastery(c) * 100);
+          return '<button class="lrow" data-card="' + c.id + '"><span class="ico" style="background:rgba(255,107,139,.15);color:#ffb3c1">' + m + '%</span>' +
+            '<span class="t"><b>' + esc(c.q.slice(0, 80)) + '</b><span>' + esc(c.heading || c.term || '') + '</span></span></button>';
+        }).join('') + '</div>';
+    }
+
+    h += '<div class="section-head"><h2>إعدادات</h2></div><div class="list">' +
+      row('🌗', 'الشكل', st.profile.theme === 'light' ? 'نهاري' : 'ليلي', 'theme') +
+      row('🎯', 'هدف النهاردة', st.profile.dailyGoal + ' بطاقة', 'goal') +
+      row('✨', 'بطاقات جديدة كل يوم', String(st.profile.newPerDay), 'newpd') +
+      row('🔊', 'قراءة الأسئلة بصوت', st.profile.tts ? 'مفعّلة' : 'مقفولة', 'tts') +
+      row('📳', 'اهتزاز', st.profile.haptics ? 'مفعّل' : 'مقفول', 'haptics') +
+      row('⬇️', 'نسخة احتياطية', 'نزّل ملف بكل بياناتك', 'export') +
+      row('⬆️', 'استرجاع نسخة', 'من ملف', 'import') +
+      row('ℹ️', 'عن راسخ', 'إزاي بيشتغل', 'about') +
+      '</div>';
+    h += '<p class="xs muted" style="text-align:center;margin-top:6px">راسخ v1 · كل حاجة محفوظة على جهازك · شغال بدون نت</p>';
+    h += '</div>';
+
+    view(h, (v) => {
+      v.querySelectorAll('[data-card]').forEach((b) => (b.onclick = () => cardSheet(b.dataset.card, () => Screens.stats())));
+      v.querySelectorAll('[data-set]').forEach((b) => (b.onclick = () => settingAction(b.dataset.set)));
+    });
+
+    function row(ico, title, val, key) {
+      return '<button class="lrow" data-set="' + key + '"><span class="ico">' + ico + '</span>' +
+        '<span class="t"><b>' + title + '</b><span>' + val + '</span></span><span class="end chev">›</span></button>';
+    }
+  };
+
+  function settingAction(key) {
+    const st = S.get();
+    if (key === 'theme') {
+      st.profile.theme = st.profile.theme === 'light' ? 'dark' : 'light';
+      D.documentElement.setAttribute('data-theme', st.profile.theme);
+      S.save(); Screens.stats();
+    } else if (key === 'tts') {
+      st.profile.tts = !st.profile.tts; S.save(); Screens.stats();
+    } else if (key === 'haptics') {
+      st.profile.haptics = !st.profile.haptics; S.save(); Screens.stats();
+    } else if (key === 'goal') {
+      U.sheet('<h2>هدف النهاردة</h2><p class="sub">كام بطاقة تحس إنها إنجاز حقيقي؟</p><div class="chips" id="gchips">' +
+        [10, 20, 30, 45, 60, 90].map((n) => '<button class="chip ' + (st.profile.dailyGoal === n ? 'on' : '') + '" data-g="' + n + '">' + n + ' بطاقة</button>').join('') + '</div>',
+        { after: (b) => b.querySelectorAll('[data-g]').forEach((x) => (x.onclick = () => { st.profile.dailyGoal = parseInt(x.dataset.g, 10); S.save(); U.closeSheet(); Screens.stats(); })) });
+    } else if (key === 'newpd') {
+      U.sheet('<h2>بطاقات جديدة يوميًا</h2><p class="sub">الجديد بيتبني عليه — لو كتير هتتعب، لو قليل هتبطأ.</p><div class="chips" id="nchips">' +
+        [4, 8, 12, 20, 30].map((n) => '<button class="chip ' + (st.profile.newPerDay === n ? 'on' : '') + '" data-n="' + n + '">' + n + '</button>').join('') + '</div>',
+        { after: (b) => b.querySelectorAll('[data-n]').forEach((x) => (x.onclick = () => { st.profile.newPerDay = parseInt(x.dataset.n, 10); S.save(); U.closeSheet(); Screens.stats(); })) });
+    } else if (key === 'export') {
+      const data = S.exportJSON();
+      const blob = new Blob([data], { type: 'application/json' });
+      const a = D.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'rasikh-backup-' + S.dayKey() + '.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      U.toast('النسخة اتنزلت');
+    } else if (key === 'import') {
+      const inp = D.createElement('input');
+      inp.type = 'file'; inp.accept = '.json,application/json';
+      inp.onchange = () => {
+        const f = inp.files[0];
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+          try {
+            S.importJSON(String(rd.result), 'merge');
+            U.toast('اتضافت البيانات');
+            root.App.route();
+          } catch (e) { U.toast('الملف مش صالح'); }
+        };
+        rd.readAsText(f);
+      };
+      inp.click();
+    } else if (key === 'about') {
+      U.sheet('<h2>إزاي راسخ بيشتغل</h2>' +
+        '<div class="stack sm small">' +
+        '<p><b>الاستدعاء:</b> بدل ما تقرا تاني، التطبيق يسألك. المحاولة إنك تفتكر هي اللي بتثبّت — حتى لو غلطت.</p>' +
+        '<p><b>الجدولة:</b> كل بطاقة ليها «ثبات» في ذاكرتك. التطبيق بيحسب احتمال إنك تفتكرها النهاردة، ويرجّعها قبل ما تنسى بالظبط.</p>' +
+        '<p><b>الخريطة:</b> بتجمع البطاقات الضعيفة على شكل دوائر — كل ما الدايرة أحمر، كل ما محتاجة شغل أكتر.</p>' +
+        '<p><b>خصوصيتك:</b> كل حاجة في متصفحك (localStorage). مفيش حساب، مفيش سيرفر، مفيش تحليلات. اعمل نسخة احتياطية من هنا كل فترة.</p>' +
+        '<p class="xs muted">ملاحظة صريحة: استخراج الأسئلة آلي على الجهاز، فممكن يطلع سؤال مش دقيق — عدّله أو شيله.</p>' +
+        '</div>' +
+        '<button class="btn danger block" style="margin-top:12px" data-x="reset">امسح كل البيانات</button>',
+        { after: (b) => b.querySelector('[data-x="reset"]').onclick = () => {
+          U.sheet('<h2>متأكد؟</h2><p class="sub">هيتشال كل حاجة — المواد والبطاقات والتقدّم.</p><div class="row" style="gap:8px"><button class="btn ghost grow" data-x="no">لأ</button><button class="btn danger grow" data-x="yes">امسح</button></div>',
+            { after: (bb) => {
+              bb.querySelector('[data-x="no"]').onclick = U.closeSheet;
+              bb.querySelector('[data-x="yes"]').onclick = () => { S.reset(); U.closeSheet(); location.hash = '#/today'; root.App.route(); };
+            } });
+        } });
+    }
+  }
+
+  root.Screens = Screens;
+})(typeof window !== 'undefined' ? window : globalThis);
