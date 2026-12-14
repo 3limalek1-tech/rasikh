@@ -650,58 +650,76 @@
     const st = S.get();
     const s = S.getSubject(subjectId);
     if (!s) { location.hash = '#/subjects'; return; }
+    const fileTexts = [];
+    let density = 'normal';
+    let extracted = null;
+
     let h = '<div class="stack">';
     if (!root.Import) {
       h += '<div class="card tight" style="border-color:rgba(255,107,139,.5);background:rgba(255,107,139,.09)">' +
         '<b class="small">النسخة القديمة لسه شغالة</b>' +
-        '<div class="xs muted" style="margin-top:4px">محرّك قراءة PDF/Word مش محمّل في الصفحة دي. روح «تقدّمي» → «تحديث التطبيق»، أو اقفل التطبيق وافتحه تاني.</div></div>';
+        '<div class="xs muted" style="margin-top:4px">محرّك قراءة PDF/Word مش محمّل. روح «تقدّمي» → «تحديث التطبيق».</div></div>';
     }
     h += '<section class="card"><div class="card-h"><h3>استورد محتوى — ' + esc(s.name) + '</h3></div>' +
-        '<label class="field"><span>عنوان المحاضرة</span><input class="input" id="impTitle" placeholder="مثال: المحاضرة ٥ — التنظيم"></label>' +
-        '<label class="field"><span>النص (الصق المحاضرة أو الملزمة هنا)</span><textarea class="input" id="impText" dir="auto" placeholder="الصق هنا… كل ما النص يكون منظم بعناوين ونقاط، كل ما الأسئلة تطلع أحسن"></textarea></label>' +
-        '<div class="row between" style="gap:8px;margin-bottom:6px">' +
-          '<label class="btn sm ghost" style="cursor:pointer">' + U.icon('upload', 16) + ' اختار ملف أو أكتر' +
-            '<input type="file" id="impFile" multiple accept=".txt,.md,.csv,.pdf,.docx,image/*,text/plain,application/pdf" hidden></label>' +
-          '<span class="xs muted" id="impCount">0 كلمة</span>' +
-        '</div>' +
-        '<div id="fileList" class="stack sm" style="margin-bottom:10px"></div>' +
-        '<div class="field"><span>كثافة الأسئلة</span><div class="seg" id="densSeg">' +
-          '<button data-d="light">خفيف</button><button data-d="normal" class="on">متوسط</button><button data-d="rich">غني</button></div></div>' +
-        '<button class="btn primary block" id="genBtn" data-act="gen" disabled>حوّلها أسئلة</button>' +
-        '<p class="xs muted" id="impStatus" style="margin-top:8px">PDF، Word، صورة، أو نص — كله بيتقرا على جهازك. الصور بتمر على OCR: النص المطبوع بينفع، الخط اليدوي مش مضمون.</p>' +
-      '</section>' +
-      '<div id="preview"></div>' +
-      '</div>';
+      '<label class="field"><span>عنوان المحاضرة</span><input class="input" id="impTitle" placeholder="مثال: المحاضرة ٥ — التنظيم"></label>' +
+      '<div class="row between" style="gap:8px;margin-bottom:6px">' +
+        '<label class="btn sm ghost" style="cursor:pointer">' + U.icon('upload', 16) + ' اختار ملف أو أكتر' +
+          '<input type="file" id="impFile" multiple accept=".txt,.md,.csv,.pdf,.docx,image/*,text/plain,application/pdf" hidden></label>' +
+        '<span class="xs muted" id="impCount">0 كلمة</span>' +
+      '</div>' +
+      '<div id="fileList" class="stack sm" style="margin-bottom:8px"></div>' +
+      '<button class="btn ghost block sm" id="clearFiles" hidden style="margin-bottom:10px">مسح الملفات</button>' +
+      '<label class="field"><span>أو الصق النص هنا (اختياري)</span><textarea class="input" id="impText" dir="auto" placeholder="الصق المحاضرة أو الملزمة… كل ما النص يكون منظم بعناوين ونقاط، كل ما الأسئلة تطلع أحسن"></textarea></label>' +
+      '<div class="field"><span>كثافة الأسئلة</span><div class="seg" id="densSeg">' +
+        '<button data-d="light">خفيف</button><button data-d="normal" class="on">متوسط</button><button data-d="rich">غني</button></div></div>' +
+      '<button class="btn primary block" id="genBtn" data-act="gen" disabled>حوّلها أسئلة</button>' +
+      '<p class="xs muted" id="impStatus" style="margin-top:8px">PDF، Word، صورة، أو نص — كله بيتقرا على جهازك. الصور بتمر على OCR: النص المطبوع بينفع، الخط اليدوي مش مضمون.</p>' +
+    '</section><div id="preview"></div></div>';
+
     view(h, (v) => {
-      let density = 'normal';
-      let extracted = null;
-      const ta = D.getElementById('impText');
-      const cnt = D.getElementById('impCount');
-      const genBtn = D.getElementById('genBtn');
-      const wordsNow = () => ta.value.trim().split(/\s+/).filter(Boolean).length;
-      const updateCount = () => { cnt.textContent = wordsNow() + ' كلمة'; };
-      const refreshBtn = () => {
-        const w = wordsNow();
-        if (genBtn) {
-          genBtn.disabled = w === 0;
-          genBtn.textContent = w === 0 ? 'حوّلها أسئلة' : 'حوّلها أسئلة (' + w + ' كلمة)';
-        }
+      const el = (id) => D.getElementById(id);
+      const ta = el('impText');
+      const textWords = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
+      const filesText = () => fileTexts.map((f) => f.text).join('\n\n');
+      const combined = () => {
+        const a = ta.value.trim();
+        const b = filesText().trim();
+        return [a, b].filter(Boolean).join('\n\n');
       };
-      ta.oninput = () => { updateCount(); refreshBtn(); };
-      refreshBtn();
-      D.getElementById('impFile').onchange = async (e) => {
+      const sync = () => {
+        const w = textWords(combined());
+        const cnt = el('impCount');
+        const gen = el('genBtn');
+        if (cnt) cnt.textContent = w + ' كلمة' + (fileTexts.length ? ' · ' + fileTexts.length + ' ملف' : '');
+        if (gen) {
+          gen.disabled = w === 0;
+          gen.textContent = w === 0 ? 'حوّلها أسئلة' : 'حوّلها أسئلة (' + w + ' كلمة)';
+        }
+        const clr = el('clearFiles');
+        if (clr) clr.hidden = !fileTexts.length;
+      };
+      const setStatus = (t) => { const st2 = el('impStatus'); if (st2) st2.textContent = t; };
+
+      ta.oninput = sync;
+      sync();
+
+      el('clearFiles').onclick = () => {
+        fileTexts.length = 0;
+        el('fileList').innerHTML = '';
+        setStatus('اتمسحت الملفات — تقدر تختار غيرها');
+        sync();
+      };
+
+      el('impFile').onchange = async (e) => {
         const files = Array.from(e.target.files || []);
         if (!files.length) return;
-        const status = D.getElementById('impStatus');
-        const list = D.getElementById('fileList');
-        const setStatus = (t) => { if (status) status.textContent = t; };
-        let added = 0;
-        list.innerHTML = '';
+        const list = el('fileList');
+        let okCount = 0;
         for (let i = 0; i < files.length; i++) {
           const f = files[i];
           const row = D.createElement('div');
           row.className = 'filerow';
-          row.innerHTML = '<span class="fico">📄</span><span class="fname">' + U.esc(f.name) + '</span><span class="fstat">…</span>';
+          row.innerHTML = '<span class="fico">📄</span><span class="fname">' + U.esc(f.name) + '</span><span class="fstat">جارٍ القراءة…</span>';
           list.appendChild(row);
           const stat = row.querySelector('.fstat');
           setStatus('بيقرا ' + (i + 1) + ' من ' + files.length + ': ' + f.name);
@@ -717,27 +735,29 @@
             });
             clearTimeout(slow);
             const text = (res.text || '').trim();
-            if (text.length > 20) {
-              ta.value = (ta.value.trim() ? ta.value.trim() + '\n\n' : '') + '# ' + f.name.replace(/\.[^.]+$/, '') + '\n' + text;
-              added++;
-              stat.textContent = text.split(/\s+/).filter(Boolean).length + ' كلمة ✓';
+            if (textWords(text) >= 5) {
+              fileTexts.push({ name: f.name, text });
+              okCount++;
+              stat.textContent = textWords(text) + ' كلمة ✓';
               stat.classList.add('ok');
             } else {
-              stat.textContent = res.kind === 'image' || res.scanned ? 'مفيش نص — جرّب صورة أوضح' : 'الملف فاضي';
+              stat.textContent = (res.kind === 'image' || res.scanned) ? 'مفيش نص — جرّب صورة أوضح' : 'الملف فاضي';
               stat.classList.add('bad');
             }
-            if (!D.getElementById('impTitle').value) D.getElementById('impTitle').value = f.name.replace(/\.[^.]+$/, '');
+            if (!el('impTitle').value) el('impTitle').value = f.name.replace(/\.[^.]+$/, '');
           } catch (err) {
             clearTimeout(slow);
             console.warn(err);
             const why = (err && err.message) || '';
-            stat.textContent = /حمّل|load/i.test(why) ? 'محرّك القراءة مش محمّل — حدّث التطبيق' : 'فشل: ' + (why.slice(0, 26) || 'خطأ');
+            stat.textContent = /حمّل|load|محمّل/i.test(why) ? 'محرّك القراءة مش محمّل — حدّث التطبيق' : ('فشل: ' + (why.slice(0, 24) || 'خطأ'));
             stat.classList.add('bad');
           }
+          sync();
         }
-        updateCount(); refreshBtn();
-        setStatus(added
-          ? 'جاهز — ' + added + ' من ' + files.length + ' ملف اتقروا. راجع النص وبعدها دوس «حوّلها أسئلة»'
+        sync();
+        const total = textWords(combined());
+        setStatus(okCount
+          ? 'جاهز — ' + okCount + ' ملف اتقرا، الإجمالي ' + total + ' كلمة. دوس «حوّلها أسئلة»'
           : 'مفيش نص اتقرا من الملفات دي — جرّب ملف تاني أو الصق النص');
         e.target.value = '';
       };
@@ -746,18 +766,20 @@
         v.querySelectorAll('#densSeg button').forEach((x) => x.classList.remove('on'));
         b.classList.add('on'); density = b.dataset.d;
       }));
-      v.querySelector('[data-act="gen"]').onclick = () => {
-        const text = ta.value.trim();
-        const wc = text.split(/\s+/).filter(Boolean).length;
+
+      el('genBtn').onclick = () => {
+        const text = combined();
+        const wc = textWords(text);
         if (wc === 0) { U.toast('لسه مفيش محتوى — اختار ملف من فوق أو الصق المحاضرة الأول'); return; }
         if (wc < 40) { U.toast('النص ' + wc + ' كلمة بس — محتاج ٤٠ كلمة على الأقل'); return; }
         const res = E.run(text, { density });
         if (!res.cards.length) { U.toast('مفيش أسئلة اتطلعت — جرّب نص أوضح أو كثافة أعلى'); return; }
         extracted = res;
-        const title = D.getElementById('impTitle').value.trim() || ('محاضرة ' + U.arDate(Date.now()));
-        renderPreview(res, title);
+        const title = el('impTitle').value.trim() || ('محاضرة ' + U.arDate(Date.now()));
+        renderPreview(res, title, text.length);
       };
-      function renderPreview(res, title) {
+
+      function renderPreview(res, title, chars) {
         const kinds = res.stats.byKind || {};
         const label = { def: 'تعريف', list: 'قائمة', num: 'رقم', why: 'سبب', cloze: 'إكمال', concept: 'شرح' };
         let ph = '<section class="card"><div class="card-h"><h3>الأسئلة الجاهزة (' + res.cards.length + ')</h3></div>' +
@@ -773,15 +795,15 @@
         });
         ph += '</div><button class="btn primary block" style="margin-top:12px" data-act="save">احفظ ' + res.cards.length + ' بطاقة</button>' +
           '<p class="xs muted" style="margin-top:8px">شيل أي سؤال مش عاجبك — الباقي هيتحفظ ويدخل جدول المراجعة.</p></section>';
-        const pv = D.getElementById('preview');
+        const pv = el('preview');
         pv.innerHTML = ph;
         pv.querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => {
           res.cards.splice(parseInt(b.dataset.del, 10), 1);
-          renderPreview(res, title);
+          renderPreview(res, title, chars);
         }));
         pv.querySelector('[data-act="save"]').onclick = () => {
           const before = S.get().cards.filter((c) => c.subjectId === subjectId && !c.suspended);
-          const src = S.addSource({ subjectId, title, chars: ta.value.length, cards: res.cards.length });
+          const src = S.addSource({ subjectId, title, chars, cards: res.cards.length });
           res.cards.forEach((c) => S.addCard(Object.assign({ subjectId, sourceId: src.id }, c)));
           U.toast('اتحفظت ' + res.cards.length + ' بطاقة');
           U.haptic([12, 40, 12]);
