@@ -15,6 +15,34 @@
   function esc(s) { return U.esc(s); }
   function qfmt(q) { return esc(q).replace(/⬜⬜|⬜/g, '<span style="color:var(--teal)">⬜⬜</span>'); }
 
+  /* تنبيه النسخة الاحتياطية — سطر واحد، بس لما يكون في بيانات تستاهل */
+  function backupBlock(st) {
+    const live = st.cards.filter((c) => !c.suspended).length;
+    if (live < 25) return '';
+    const last = Number(st.profile.lastExport || 0);
+    const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
+    if (last && days < 14) return '';
+    return '<section class="card tight" style="padding:10px 12px;border-color:rgba(255,200,97,.3);background:rgba(255,200,97,.05)">' +
+      '<div class="row between" style="gap:10px;align-items:center">' +
+        '<span class="xs" style="line-height:1.6;flex:1">' + (last ? 'آخر نسخة احتياطية من ' + days + ' يوم.' : 'مفيش نسخة احتياطية لسه —') +
+        ' كل بياناتك على الموبايل بس.</span>' +
+        '<button class="btn sm soft" data-act="backup" style="flex:0 0 auto">نزّل نسخة</button>' +
+      '</div></section>';
+  }
+
+  function downloadBackup() {
+    const st = S.get();
+    const blob = new Blob([S.exportJSON()], { type: 'application/json' });
+    const a = D.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'rasikh-backup-' + S.dayKey() + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    st.profile.lastExport = Date.now();
+    S.save();
+    U.toast('النسخة اتنزلت — احفظها في مكان آمن');
+  }
+
   /* ============================ اليوم ============================ */
   Screens.today = function () {
     const st = S.get();
