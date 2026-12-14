@@ -114,14 +114,75 @@
     return workerPromise;
   }
 
-  async function ocrText(file, onStatus) {
-    const w = await getWorker(onStatus);
+  /* تجهيز الصورة قبل القراءة: رمادي + تباين + تكبير — صور الموبايل بتطلع
+     باهتة أو مايلة، ودي بتفرق كتير في قراءة النص المطبوع. */
+  async function prepImage(file, onStatus) {
     const url = URL.createObjectURL(file);
     try {
-      if (onStatus) onStatus('بيقرا الصورة…', 0.2);
-      const { data } = await w.recognize(url);
-      return (data && data.text || '').trim();
+      const img = await new Promise((res, rej) => {
+        const i = new Image();
+        i.onload = () => res(i);
+        i.onerror = () => rej(new Error('الصورة مش مقروءة'));
+        i.src = url;
+      });
+      let w = img.naturalWidth || img.width;
+      let h = img.naturalHeight || img.height;
+      if (!w || !h) return null;
+      const long = Math.max(w, h);
+      let scale = 1;
+      if (long > 2200) scale = 2200 / long;            // صور كبيرة: تصغير مع الحفاظ على الوضوح
+      else if (long < 1400) scale = Math.min(2, 1400 / long); // صور صغيرة: تكبير
+      w = Math.round(w * scale);
+      h = Math.round(h * scale);
+      const c = D.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return null;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h);
+      const px = data.data;
+      const hist = new Uint32Array(256);
+      for (let i = 0; i < px.length; i += 4) {
+        const g = (px[i] * 0.299 + px[i + 1] * 0.587 + px[i + 2] * 0.114) | 0;
+        px[i] = g;
+        hist[g]++;
+      }
+      const total = w * h;
+      const cut = total * 0.02;
+      let lo = 0;
+      let hi = 255;
+      let acc = 0;
+      for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= cut) { lo = v; break; } }
+      acc = 0;
+      for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= cut) { hi = v; break; } }
+      if (hi - lo < 40) { lo = 0; hi = 255; }
+      const range = Math.max(1, hi - lo);
+      const lut = new Uint8Array(256);
+      for (let v = 0; v < 256; v++) lut[v] = Math.max(0, Math.min(255, Math.round(((v - lo) * 255) / range)));
+      for (let i = 0; i < px.length; i += 4) {
+        const g = lut[px[i]];
+        px[i] = g; px[i + 1] = g; px[i + 2] = g; px[i + 3] = 255;
+      }
+      ctx.putImageData(data, 0, 0);
+      return c;
+    } catch (e) {
+      return null;
     } finally { URL.revokeObjectURL(url); }
+  }
+
+  async function ocrText(file, onStatus) {
+    const w = await getWorker(onStatus);
+    if (onStatus) onStatus('بجهّز الصورة…', 0.15);
+    const canvas = await prepImage(file, onStatus);
+    try {
+      if (onStatus) onStatus('بيقرا الصورة…', 0.3);
+      const src = canvas || file;
+      const { data } = await w.recognize(src);
+      return (data && data.text || '').trim();
+    } finally { if (!canvas) URL.revokeObjectURL(''); }
   }
 
   /* ---------- الواجهة ---------- */
@@ -146,7 +207,7 @@
     }
     if (k === 'image') {
       const t = await ocrText(file, onStatus);
-      return { text: t, kind: k, note: 'OCR على الجهاز — النص المطبوع بينفع، الخط اليدوي مش مضمون. راجع النص قبل الحفظ.' };
+      return { text: t, kind: k, note: 'OCR على الجهاز — النص المطبوع بيطلع كويس بعد تحسين الصورة، والخط اليدوي ممكن يقرا وممكن لأ. راجع النص قبل الحفظ.' };
     }
     const t = await new Promise((res) => {
       const rd = new FileReader();
@@ -156,5 +217,6 @@
     return { text: t, kind: 'text', note: '' };
   };
 
+  I.prepImage = prepImage;
   root.Import = I;
 })(typeof window !== 'undefined' ? window : globalThis);

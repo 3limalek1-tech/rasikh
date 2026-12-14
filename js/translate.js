@@ -87,6 +87,7 @@
       let t = String((j && j.responseData && j.responseData.translatedText) || '').trim();
       if (!t || /^[A-Za-z0-9\s.,'\-]+$/.test(t)) return null;
       if (/MYMEMORY WARNING|QUERY LENGTH|INVALID|PLEASE SELECT|AUTO-DETECT/i.test(t)) return null;
+      t = t.replace(/[\u064B-\u0652\u0670]/g, '').replace(/\s*,\s*/g, '، ');
       cacheSet(key, t);
       return t;
     } catch (e) { return null; }
