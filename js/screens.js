@@ -65,6 +65,8 @@
       '<div class="tile gold"><div class="v">' + streak + '</div><div class="k">يوم متواصل</div></div>' +
     '</div>';
 
+    h += backupBlock(st);
+
     if (nextExam) {
       const hours = Math.max(0, Math.ceil((nextExam.examAt - now) / 3600000));
       h += '<section class="card" style="border-color:' + nextExam.color + '44;background:radial-gradient(120% 120% at 0% 0%,' + nextExam.color + '22,transparent 60%),linear-gradient(160deg,var(--panel),var(--panel-2))">' +
@@ -141,6 +143,8 @@
         }
         root.Review.start({});
       };
+      const bk = v.querySelector('[data-act="backup"]');
+      if (bk) bk.onclick = downloadBackup;
       const mb = v.querySelector('[data-act="minute"]');
       if (mb) mb.onclick = () => { U.haptic(); root.Review.start({ cardIds: [quick.id] }); };
       const pb = v.querySelector('[data-act="plan"]');
@@ -1155,6 +1159,20 @@
       row('🔤', 'كلماتي', 'الكلمات اللي وقفت قصادك', 'go:#/words') +
       '</div>';
 
+    const pz = st.profile.persist || {};
+    h += '<div class="section-head"><h2>بياناتك فين</h2></div>' +
+      '<section class="card tight"><div class="small" style="line-height:1.9">' +
+        'كل حاجة — المواد، المحاضرات، البطاقات، تقدمك — متخزنة جوه متصفح الموبايل على الجهاز ده، مفيش سيرفر.<br>' +
+        '• مسح <b>سجل التصفح</b> أو الكوكيز لوحدهم مش بيمسح حاجة.<br>' +
+        '• <b>مسح بيانات الموقع</b> (Clear site data) بيمسح كل حاجة. من كروم: الإعدادات ← الخصوصية والأمان ← مسح بيانات التصفح ← بيانات المواقع، أو الإعدادات ← إعدادات المواقع ← التخزين.' +
+      '</div>' +
+      '<div class="xs muted" style="margin-top:8px">' +
+        (pz.ok
+          ? '✅ المتصفح وافق يحتفظ بالبيانات، فمش هيمسحها لوحده لما مساحة الجهاز تضيق.'
+          : (pz.at ? '⚠️ المتصفح رفض التخزين الدائم — يعني ممكن يمسح البيانات لوحده لو مساحة الجهاز ضاقت. خد نسخة احتياطية بانتظام.' : 'بنسأل المتصفح دلوقتي…')) +
+        (st.profile.lastExport ? '<br>آخر نسخة احتياطية: ' + U.arDate(st.profile.lastExport) + '.' : '<br>لسه مفيش نسخة احتياطية.') +
+      '</div>' +
+      '<button class="btn soft block sm" style="margin-top:10px" data-set="export">نزّل نسخة احتياطية</button></section>';
     h += '<div class="section-head"><h2>إعدادات</h2></div><div class="list">' +
       row('🌗', 'الشكل', st.profile.theme === 'light' ? 'نهاري' : 'ليلي', 'theme') +
       row('🎯', 'هدف النهاردة', st.profile.dailyGoal + ' بطاقة', 'goal') +
@@ -1231,14 +1249,7 @@
         [4, 8, 12, 20, 30].map((n) => '<button class="chip ' + (st.profile.newPerDay === n ? 'on' : '') + '" data-n="' + n + '">' + n + '</button>').join('') + '</div>',
         { after: (b) => b.querySelectorAll('[data-n]').forEach((x) => (x.onclick = () => { st.profile.newPerDay = parseInt(x.dataset.n, 10); S.save(); U.closeSheet(); Screens.stats(); })) });
     } else if (key === 'export') {
-      const data = S.exportJSON();
-      const blob = new Blob([data], { type: 'application/json' });
-      const a = D.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'rasikh-backup-' + S.dayKey() + '.json';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      U.toast('النسخة اتنزلت');
+      downloadBackup();
     } else if (key === 'import') {
       const inp = D.createElement('input');
       inp.type = 'file'; inp.accept = '.json,application/json';

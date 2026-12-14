@@ -4,7 +4,7 @@
   const D = document;
   const S = root.Store, U = root.UI;
 
-  const BUILD = '21';
+  const BUILD = '22';
 
   const TITLES = {
     today: ['النهاردة', ''],
@@ -129,6 +129,20 @@
 
   function init() {
     S.load();
+    /* نخلي المتصفح يحتفظ بالبيانات بدل ما يمسحها لو الجهاز ضاق — ونسجّل النتيجة بصدق */
+    (async () => {
+      try {
+        if (!navigator.storage || !navigator.storage.persist) {
+          S.get().profile.persist = { ok: false, why: 'المتصفح ده مش بيدعم التخزين الدائم', at: Date.now() };
+          S.save();
+          return;
+        }
+        const already = navigator.storage.persisted ? await navigator.storage.persisted() : false;
+        const ok = already || await navigator.storage.persist();
+        S.get().profile.persist = { ok: !!ok, at: Date.now() };
+        S.save();
+      } catch (e) {}
+    })();
     const st = S.get();
     D.documentElement.setAttribute('data-theme', st.profile.theme || 'dark');
     if (!st.profile.name) st.profile.name = 'علي';
