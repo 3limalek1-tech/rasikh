@@ -921,9 +921,12 @@
           } catch (err) {
             clearTimeout(slow);
             console.warn(err);
-            const why = (err && err.message) || '';
+            const why = String((err && (err.message || err.error || err)) || '');
             rec.status = 'bad';
-            rec.label = /حمّل|load|محمّل/i.test(why) ? 'محرّك القراءة مش محمّل — حدّث التطبيق' : ('فشل: ' + (why.slice(0, 24) || 'خطأ'));
+            rec.label = /importScripts|worker|corePath|NetworkError|wasm/i.test(why)
+              ? 'محرّك القراءة مش قادر يحمّل ملفاته — جرّب «تحديث التطبيق»'
+              : (/حمّل|load|محمّل/i.test(why) ? 'محرّك القراءة مش محمّل — حدّث التطبيق'
+                : ('فشل: ' + (why.slice(0, 40) || 'الملف مش مقروء')));
           }
           impRenderFiles(subjectId);
           impSync(subjectId);

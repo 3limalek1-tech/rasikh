@@ -105,7 +105,8 @@
       if (!root.Tesseract) throw new Error('محرّك OCR مش محمّل');
       const w = await root.Tesseract.createWorker('ara+eng', 1, {
         workerPath: 'vendor/tesseract-worker.min.js',
-        corePath: 'vendor/',
+        /* لازم الملف نفسه مش الفولدر: المحرّك بيدوّر على نسخة SIMD اللي مش موجودة */
+        corePath: 'vendor/tesseract-core-lstm.wasm.js',
         langPath: 'vendor/lang',
         logger: (m) => { if (onStatus && m.status) onStatus(m.status, m.progress); }
       });
