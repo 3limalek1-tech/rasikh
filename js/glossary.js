@@ -141,5 +141,168 @@
     combine: 'يجمع', replace: 'يستبدل', apply: 'يطبّق', use: 'يستخدم', using: 'باستخدام', used: 'مستخدم'
   };
 
+
+  /* ===== توسعة القاموس: مصطلحات جامعية شائعة في كل التخصصات ===== */
+  const EXTRA = {
+    /* أحياء ووراثة */
+    cell: 'خلية', tissue: 'نسيج', organ: 'عضو', organism: 'كائن حي', species: 'نوع', genus: 'جنس',
+    population: 'مجتمع أحيائي', community: 'مجتمع', ecosystem: 'نظام بيئي', habitat: 'موطن', biome: 'إقليم حيوي',
+    nucleus: 'نواة', chromosome: 'كروموسوم', gene: 'جين', allele: 'أليل', genotype: 'طراز جيني', phenotype: 'طراز ظاهري',
+    mutation: 'طفرة', replication: 'تضاعف', transcription: 'نسخ', protein: 'بروتين',
+    enzyme: 'إنزيم', substrate: 'مادة متفاعلة', catalyst: 'محفّز', metabolism: 'أيض', respiration: 'تنفس',
+    photosynthesis: 'بناء ضوئي', chlorophyll: 'كلوروفيل', chloroplast: 'بلاستيدة خضراء', mitochondria: 'ميتوكوندريا',
+    membrane: 'غشاء', cytoplasm: 'سيتوبلازم', organelle: 'عضية', diffusion: 'انتشار', osmosis: 'أسموزية',
+    mitosis: 'انقسام متساوٍ', meiosis: 'انقسام منصف', gamete: 'جاميت', zygote: 'لاقحة', embryo: 'جنين',
+    hormone: 'هرمون', neuron: 'عصبون', synapse: 'مشبك عصبي', receptor: 'مستقبل', antibody: 'جسم مضاد',
+    antigen: 'مولد ضد', immunity: 'مناعة', bacteria: 'بكتيريا', virus: 'فيروس', fungus: 'فطر',
+    parasite: 'طفيلي', infection: 'عدوى', vaccine: 'لقاح', antibiotic: 'مضاد حيوي', blood: 'دم',
+    artery: 'شريان', vein: 'وريد', capillary: 'شعيرة دموية', muscle: 'عضلة', bone: 'عظمة', nerve: 'عصب',
+    lung: 'رئة', kidney: 'كلية', liver: 'كبد', heart: 'قلب', brain: 'مخ', stomach: 'معدة',
+    intestine: 'أمعاء', skin: 'جلد', gland: 'غدة',
+
+    /* كيمياء */
+    atom: 'ذرة', molecule: 'جزيء', ion: 'أيون', electron: 'إلكترون', proton: 'بروتون', neutron: 'نيوترون',
+    isotope: 'نظير', element: 'عنصر', compound: 'مركّب', mixture: 'خليط', solution: 'محلول', solvent: 'مذيب',
+    solute: 'مذاب', acid: 'حمض', base: 'قاعدة', salt: 'ملح', alkali: 'قلوي',
+    oxidation: 'أكسدة', reduction: 'اختزال', reaction: 'تفاعل', reactant: 'متفاعل',
+    bond: 'رابطة', covalent: 'تساهمي', ionic: 'أيوني', hydrogen: 'هيدروجين', oxygen: 'أكسجين',
+    carbon: 'كربون', nitrogen: 'نيتروجين', sodium: 'صوديوم', potassium: 'بوتاسيوم', calcium: 'كالسيوم',
+    iron: 'حديد', copper: 'نحاس', zinc: 'زنك', sulfur: 'كبريت', chlorine: 'كلور',
+    organic: 'عضوي', inorganic: 'غير عضوي', alkane: 'ألكان', alkene: 'ألكين', alcohol: 'كحول',
+    ketone: 'كيتون', aldehyde: 'ألدهيد', ester: 'إستر', amine: 'أمين', polymer: 'بوليمر', monomer: 'مونومر',
+    concentration: 'تركيز', mole: 'مول', molarity: 'مولارية', equilibrium: 'اتزان', entropy: 'عشوائية',
+    enthalpy: 'إنثالبي', temperature: 'درجة حرارة', pressure: 'ضغط',
+
+    /* فيزياء وإلكترونيات */
+    force: 'قوة', mass: 'كتلة', weight: 'وزن', velocity: 'سرعة متجهة', acceleration: 'عجلة', momentum: 'زخم',
+    friction: 'احتكاك', gravity: 'جاذبية', inertia: 'قصور ذاتي', torque: 'عزم', power: 'قدرة',
+    charge: 'شحنة', current: 'تيار', voltage: 'جهد', circuit: 'دائرة',
+    magnetic: 'مغناطيسي', electric: 'كهربائي', wave: 'موجة', frequency: 'تردد', wavelength: 'طول موجي',
+    amplitude: 'سعة', photon: 'فوتون', radiation: 'إشعاع', light: 'ضوء', sound: 'صوت', heat: 'حرارة',
+    refraction: 'انكسار', reflection: 'انعكاس', diffraction: 'حيود', interference: 'تداخل', lens: 'عدسة',
+    mirror: 'مرآة', vector: 'متجه', scalar: 'كمية قياسية', field: 'مجال',
+    relativity: 'نسبية', quantum: 'كمّ', fission: 'انشطار', fusion: 'اندماج',
+
+    /* رياضة وإحصاء */
+    equation: 'معادلة', variable: 'متغير', constant: 'ثابت', coefficient: 'معامل',
+    derivative: 'مشتقة', integral: 'تكامل', limit: 'نهاية', matrix: 'مصفوفة', determinant: 'محدد',
+    angle: 'زاوية', triangle: 'مثلث', circle: 'دائرة', radius: 'نصف قطر', diameter: 'قطر',
+    area: 'مساحة', perimeter: 'محيط', slope: 'ميل', intercept: 'تقاطع', axis: 'محور',
+    mean: 'متوسط', median: 'وسيط', mode: 'منوال', variance: 'تباين', deviation: 'انحراف',
+    probability: 'احتمال', sample: 'عينة', hypothesis: 'فرض', correlation: 'ارتباط', regression: 'انحدار',
+    distribution: 'توزيع', average: 'متوسط', ratio: 'نسبة', proportion: 'تناسب', percentage: 'نسبة مئوية',
+    sum: 'مجموع', difference: 'فرق', quotient: 'خارج قسمة', integer: 'عدد صحيح',
+    fraction: 'كسر', decimal: 'عشري', prime: 'أولي', factor: 'عامل', multiple: 'مضاعف', square: 'مربع',
+    cube: 'مكعب', root: 'جذر', logarithm: 'لوغاريتم', sequence: 'متتابعة', series: 'متسلسلة',
+
+    /* حاسب وشبكات */
+    computer: 'حاسب', hardware: 'عتاد', software: 'برمجيات', program: 'برنامج', code: 'شيفرة', data: 'بيانات',
+    database: 'قاعدة بيانات', query: 'استعلام', record: 'سجل',
+    network: 'شبكة', internet: 'إنترنت', browser: 'متصفح', website: 'موقع', application: 'تطبيق',
+    operating: 'تشغيلي', system: 'نظام', file: 'ملف', folder: 'مجلد', storage: 'تخزين',
+    processor: 'معالج', input: 'مدخل', output: 'مخرج', algorithm: 'خوارزمية', complexity: 'تعقيد',
+    recursion: 'استدعاء ذاتي', compiler: 'مترجم', interpreter: 'مفسّر', syntax: 'صياغة', error: 'خطأ',
+    bug: 'خلل', debugging: 'تنقيح', testing: 'اختبار', deployment: 'نشر', interface: 'واجهة',
+    user: 'مستخدم', request: 'طلب', response: 'استجابة', cloud: 'سحابة', machine: 'آلة',
+    learning: 'تعلّم', intelligence: 'ذكاء', model: 'نموذج', training: 'تدريب', prediction: 'تنبؤ',
+    neural: 'عصبي', dataset: 'مجموعة بيانات', feature: 'خاصية', classification: 'تصنيف',
+    authentication: 'مصادقة', authorization: 'تصريح', firewall: 'جدار حماية',
+    bandwidth: 'نطاق ترددي', latency: 'زمن استجابة', throughput: 'معدل نقل', routing: 'توجيه',
+
+    /* طب وتشريح */
+    patient: 'مريض', diagnosis: 'تشخيص', symptom: 'عَرَض', disease: 'مرض', disorder: 'اضطراب',
+    treatment: 'علاج', therapy: 'معالجة', surgery: 'جراحة', dose: 'جرعة', drug: 'دواء', medicine: 'طب',
+    prescription: 'وصفة طبية', chronic: 'مزمن', acute: 'حاد', inflammation: 'التهاب', tumor: 'ورم',
+    benign: 'حميد', malignant: 'خبيث', fracture: 'كسر', wound: 'جرح', bleeding: 'نزيف', pain: 'ألم',
+    fever: 'حُمّى', edema: 'تورم', anemia: 'أنيميا', diabetes: 'سكري', hypertension: 'ارتفاع ضغط',
+    asthma: 'ربو', allergy: 'حساسية', seizure: 'تشنج', stroke: 'جلطة دماغية', cardiac: 'قلبي',
+    pulmonary: 'رئوي', renal: 'كلوي', hepatic: 'كبدي', gastric: 'معدي', skeletal: 'هيكلي',
+    nervous: 'عصبي', digestive: 'هضمي', respiratory: 'تنفسي', circulatory: 'دوري', immune: 'مناعي',
+    endocrine: 'صمّاوي', metabolic: 'أيضي', genetic: 'وراثي', congenital: 'خلقي', infectious: 'معدٍ',
+    normal: 'طبيعي', abnormal: 'غير طبيعي', severe: 'شديد', mild: 'خفيف', moderate: 'متوسط',
+
+    /* نفس واجتماع */
+    behavior: 'سلوك', stimulus: 'مثير', conditioning: 'إشراط', reinforcement: 'تعزيز',
+    attention: 'انتباه', perception: 'إدراك', motivation: 'دافع', emotion: 'انفعال',
+    personality: 'شخصية', cognition: 'معرفة', development: 'نمو',
+    social: 'اجتماعي', culture: 'ثقافة', norm: 'معيار', role: 'دور', group: 'جماعة', identity: 'هوية',
+    attitude: 'اتجاه', prejudice: 'تحيّز', conflict: 'صراع', cooperation: 'تعاون', institution: 'مؤسسة',
+
+    /* اقتصاد وإدارة */
+    market: 'سوق', demand: 'طلب', supply: 'عرض', price: 'سعر', cost: 'تكلفة', profit: 'ربح', loss: 'خسارة',
+    revenue: 'إيراد', capital: 'رأس مال', investment: 'استثمار', inflation: 'تضخم', recession: 'كساد',
+    unemployment: 'بطالة', budget: 'موازنة', tax: 'ضريبة', loan: 'قرض', interest: 'فائدة', asset: 'أصل',
+    liability: 'التزام', equity: 'حقوق ملكية', audit: 'مراجعة', strategy: 'استراتيجية',
+    management: 'إدارة', marketing: 'تسويق', production: 'إنتاج', operation: 'تشغيل', quality: 'جودة',
+    customer: 'عميل', supplier: 'مورّد', competitor: 'منافس', brand: 'علامة تجارية', risk: 'مخاطر',
+    growth: 'نمو', efficiency: 'كفاءة', productivity: 'إنتاجية', negotiation: 'تفاوض', contract: 'عقد',
+
+    /* أفعال ومصطلحات أكاديمية */
+    define: 'يعرّف', defined: 'معرّف', explain: 'يشرح', described: 'موصوف', discuss: 'يناقش',
+    compare: 'يقارن', contrast: 'يقابل', analyze: 'يحلل', analyse: 'يحلل', evaluate: 'يقيّم',
+    identify: 'يحدد', determine: 'يحدد', calculate: 'يحسب', estimate: 'يقدّر', assume: 'يفترض',
+    conclude: 'يستنتج', demonstrate: 'يوضح', illustrate: 'يمثّل', prove: 'يثبت', verify: 'يتحقق',
+    observe: 'يلاحظ', examine: 'يفحص', investigate: 'يبحث', test: 'يختبر', experiment: 'تجربة',
+    measure: 'يقيس', record: 'يسجل', report: 'يبلّغ', state: 'ينص', mention: 'يذكر', suggest: 'يقترح',
+    recommend: 'يوصي', prefer: 'يفضّل', choose: 'يختار', select: 'يختار', avoid: 'يتجنب', ensure: 'يضمن',
+    consider: 'يعتبر', regard: 'يعتبر', treat: 'يعالج', handle: 'يتعامل', solve: 'يحل', answer: 'يجيب',
+    ask: 'يسأل', predict: 'يتنبأ', influence: 'يؤثر على',
+    result: 'ينتج', cause: 'يسبب', follow: 'يتبع',
+    remain: 'يبقى', continue: 'يستمر', stop: 'يتوقف', begin: 'يبدأ', end: 'ينتهي',
+    grow: 'ينمو', change: 'يتغير', move: 'يتحرك', turn: 'يدور', flow: 'يتدفق', carry: 'يحمل',
+    hold: 'يمسك', keep: 'يحفظ', release: 'يحرر', absorb: 'يمتص', reflect: 'يعكس', transmit: 'ينقل',
+    convert: 'يحوّل', transfer: 'ينقل', collect: 'يجمع', separate: 'يفصل', mix: 'يمزج', break: 'يكسر',
+    join: 'يصل', attach: 'يربط', remove: 'يزيل', add: 'يضيف', subtract: 'يطرح', multiply: 'يضرب',
+    equal: 'يساوي', consist: 'يتكون', comprise: 'يشمل', exclude: 'يستبعد',
+    extend: 'يمد', expand: 'يتوسع',
+    raise: 'يرفع', lower: 'يخفض', weaken: 'يضعف', strengthen: 'يقوي', protect: 'يحمي',
+    damage: 'يتلف', destroy: 'يدمر', repair: 'يصلح', restore: 'يستعيد',
+
+    /* صفات وأحوال */
+    important: 'مهم', significant: 'معتبر', major: 'رئيسي', minor: 'ثانوي', primary: 'أولي',
+    secondary: 'ثانوي', essential: 'أساسي', necessary: 'ضروري', sufficient: 'كافٍ', adequate: 'مناسب',
+    correct: 'صحيح', incorrect: 'غير صحيح', false: 'خطأ', likely: 'محتمل', unlikely: 'غير محتمل',
+    possible: 'ممكن', impossible: 'مستحيل', common: 'شائع', rare: 'نادر', typical: 'نمطي', specific: 'محدد',
+    general: 'عام', particular: 'معين', similar: 'مشابه', different: 'مختلف', identical: 'مطابق',
+    greater: 'أكبر', smaller: 'أصغر', higher: 'أعلى', faster: 'أسرع',
+    slower: 'أبطأ', early: 'مبكر', late: 'متأخر', recent: 'حديث', previous: 'سابق',
+    next: 'تالي', final: 'نهائي', initial: 'مبدئي', total: 'إجمالي', partial: 'جزئي', complete: 'كامل',
+    direct: 'مباشر', indirect: 'غير مباشر', simple: 'بسيط', complex: 'مركّب', strong: 'قوي', weak: 'ضعيف',
+    high: 'مرتفع', low: 'منخفض', large: 'كبير', small: 'صغير', long: 'طويل', short: 'قصير', fast: 'سريع',
+    slow: 'بطيء', hot: 'ساخن', cold: 'بارد', wet: 'مبلل', dry: 'جاف', solid: 'صلب', liquid: 'سائل',
+    gas: 'غاز', hard: 'صلب', soft: 'لين', heavy: 'ثقيل', easy: 'سهل', difficult: 'صعب',
+    always: 'دائمًا', never: 'أبدًا', often: 'غالبًا', sometimes: 'أحيانًا', usually: 'عادةً',
+    rarely: 'نادرًا', mainly: 'بشكل رئيسي', especially: 'خصوصًا', however: 'لكن', therefore: 'لذلك',
+    thus: 'وبالتالي', moreover: 'علاوة على ذلك', furthermore: 'كذلك', although: 'رغم أن', unless: 'إلا إذا',
+    while: 'بينما', during: 'أثناء', after: 'بعد', before: 'قبل', between: 'بين', within: 'داخل',
+    without: 'بدون', against: 'ضد', toward: 'نحو', across: 'عبر', along: 'على طول', around: 'حول',
+    above: 'أعلى', below: 'أسفل', near: 'قريب', far: 'بعيد', both: 'كلاهما', either: 'أي منهما',
+    neither: 'لا هذا ولا ذاك', each: 'كل', every: 'كل', some: 'بعض', many: 'كثير', few: 'قليل',
+    most: 'معظم', more: 'أكثر', less: 'أقل', much: 'كثير', such: 'مثل', other: 'آخر', another: 'آخر',
+    same: 'نفس', only: 'فقط', also: 'أيضًا', none: 'لا شيء', one: 'واحد', two: 'اثنان', three: 'ثلاثة',
+    first: 'الأول', second: 'الثاني', third: 'الثالث', half: 'نصف', double: 'ضعف', whole: 'كامل', part: 'جزء',
+
+    /* أسماء عامة أكاديمية */
+    example: 'مثال', definition: 'تعريف', statement: 'عبارة', question: 'سؤال', option: 'اختيار',
+    choice: 'اختيار', explanation: 'شرح', reason: 'سبب',
+    effect: 'تأثير', purpose: 'غرض', goal: 'هدف', method: 'طريقة', approach: 'منهج',
+    process: 'عملية', stage: 'مرحلة', step: 'خطوة', level: 'مستوى', amount: 'كمية', number: 'عدد',
+    value: 'قيمة', rate: 'معدل', speed: 'سرعة', time: 'وقت', place: 'مكان', location: 'موقع',
+    condition: 'حالة', situation: 'وضع', case: 'حالة', problem: 'مشكلة', issue: 'مسألة',
+    idea: 'فكرة', concept: 'مفهوم', theory: 'نظرية', law: 'قانون', rule: 'قاعدة', principle: 'مبدأ',
+    structure: 'بنية', component: 'مكوّن', property: 'خاصية',
+    characteristic: 'سمة', type: 'نوع', kind: 'نوع', class: 'صنف', category: 'فئة', source: 'مصدر',
+    target: 'هدف', object: 'شيء', subject: 'موضوع', topic: 'موضوع', period: 'فترة',
+    order: 'ترتيب', direction: 'اتجاه', position: 'موضع',
+    movement: 'حركة', action: 'فعل', activity: 'نشاط',
+    relationship: 'علاقة', similarity: 'تشابه', advantage: 'ميزة',
+    disadvantage: 'عيب', benefit: 'فائدة', drawback: 'عيب', evidence: 'دليل',
+    proof: 'إثبات', information: 'معلومات', knowledge: 'معرفة', skill: 'مهارة',
+    ability: 'قدرة', capacity: 'سعة', boundary: 'حد', surface: 'سطح', layer: 'طبقة',
+    body: 'جسم', member: 'عضو', unit: 'وحدة',
+    device: 'جهاز', tool: 'أداة', material: 'مادة', substance: 'مادة'
+  };
+  Object.assign(WORDS, EXTRA);
+
   root.Glossary = { PHRASES, WORDS };
 })(typeof window !== 'undefined' ? window : globalThis);

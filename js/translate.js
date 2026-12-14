@@ -69,6 +69,71 @@
     } catch (e) {}
   }
 
+  /* قاموس أونلاين بدون أي مفتاح — بيشتغل بس لما يكون في نت، وبيكمّل اللي
+     القاموس المحلي مش لاقيه. من غير نت السلوك زي ما هو بالحرف. */
+  const MT_ENDPOINT = 'https://api.mymemory.translated.net/get';
+
+  async function onlineWord(word) {
+    const w = String(word || '').trim();
+    if (!w || !/^[A-Za-z][A-Za-z\-']*$/.test(w)) return null;
+    const key = 'mt:' + norm(w);
+    const hit = cacheGet(key);
+    if (hit) return hit;
+    try {
+      const url = MT_ENDPOINT + '?q=' + encodeURIComponent(w) + '&langpair=en%7Car';
+      const res = await fetch(url, { headers: { accept: 'application/json' } });
+      if (!res.ok) return null;
+      const j = await res.json();
+      let t = String((j && j.responseData && j.responseData.translatedText) || '').trim();
+      if (!t || /^[A-Za-z0-9\s.,'\-]+$/.test(t)) return null;
+      if (/MYMEMORY WARNING|QUERY LENGTH|INVALID|PLEASE SELECT|AUTO-DETECT/i.test(t)) return null;
+      cacheSet(key, t);
+      return t;
+    } catch (e) { return null; }
+  }
+
+  function missingWords(text) {
+    const seen = {};
+    const out = [];
+    gloss(text).forEach((x) => {
+      if (x.len !== 1 || x.ar) return;
+      const k = norm(x.en);
+      if (!k || SKIP.has(k) || seen[k]) return;
+      seen[k] = 1;
+      out.push(x.en);
+    });
+    return out;
+  }
+
+  async function fillOnline(text, box) {
+    if (!box || !navigator.onLine) return 0;
+    const list = missingWords(text).slice(0, 12);
+    if (!list.length) return 0;
+    const note = box.querySelector('[data-mt-note]');
+    if (note) note.textContent = 'بيدوّر على الكلمات الناقصة في قاموس أونلاين…';
+    let got = 0;
+    for (let i = 0; i < list.length; i++) {
+      const w = list[i];
+      const ar = await onlineWord(w);
+      if (!ar) continue;
+      got++;
+      const k = norm(w);
+      box.querySelectorAll('[data-en]').forEach((el) => {
+        if (el.getAttribute('data-en') !== k) return;
+        el.classList.remove('unk');
+        el.classList.add('mt');
+        if (el.classList.contains('wchip')) el.innerHTML = '<b dir="ltr">' + U.esc(w) + '</b> · ' + U.esc(ar);
+        else el.textContent = ar;
+      });
+    }
+    if (note) {
+      note.textContent = got
+        ? 'كمّلت ' + got + ' كلمة من قاموس أونلاين — القاموس المحلي زي ما هو.'
+        : 'الكلمات الناقصة مش موجودة في القاموس الأونلاين كمان.';
+    }
+    return got;
+  }
+
   /* Wikipedia (keyless) — Arabic summary for a term, cached, fails quietly offline */
   async function wiki(term, lang) {
     const key = (lang || 'ar') + ':' + term.toLowerCase();
@@ -110,7 +175,7 @@
     const ar = lookup(word);
     const known = S.get().wordList.find((x) => x.en.toLowerCase() === word.toLowerCase());
     U.sheet('<h2 dir="ltr" style="text-align:start">' + U.esc(word) + '</h2>' +
-      '<p class="sub">' + (ar ? 'بالعربي: <b style="color:var(--teal)">' + U.esc(ar) + '</b>' : 'الكلمة دي مش في قاموس التطبيق — هنجيبها من ويكيبيديا لو في نت.') + '</p>' +
+      '<p class="sub" id="wsAr">' + (ar ? 'بالعربي: <b style="color:var(--teal)">' + U.esc(ar) + '</b>' : 'الكلمة دي مش في قاموس التطبيق — بندوّر عليها في قاموس أونلاين لو في نت.') + '</p>' +
       '<div id="wikiBox" class="small muted" style="min-height:20px"></div>' +
       '<div class="row" style="gap:8px;margin-top:12px">' +
         '<button class="btn soft grow" data-x="add">' + (known ? 'في قايمتك' : 'ضيفها لقايمتي') + '</button>' +
@@ -122,6 +187,13 @@
           U.toast('اتضافت لقايمة الكلمات');
           U.closeSheet();
         };
+        if (!ar && navigator.onLine) {
+          onlineWord(word).then((t2) => {
+            const box2 = D.getElementById('wsAr');
+            if (!t2 || !box2) return;
+            box2.innerHTML = 'بالعربي (قاموس أونلاين): <b style="color:var(--teal)">' + U.esc(t2) + '</b>';
+          });
+        }
         wiki(word, 'en').then((r) => {
           const box = D.getElementById('wikiBox');
           if (!box) return;
@@ -156,23 +228,28 @@
     window.scrollTo({ top: 0 });
     const render = (text) => {
       const g = gloss(text);
-      const line = g.map((x) => x.ar || '<span class="unk">' + U.esc(x.en) + '</span>').join(' ');
-      const chips = g.filter((x) => x.len === 1 && !SKIP.has(norm(x.en))).map((x) => '<span class="wchip ' + (x.ar ? '' : 'unk') + '"><b dir="ltr">' + U.esc(x.en) + '</b>' + (x.ar ? ' · ' + U.esc(x.ar) : ' · ؟') + '</span>').join('');
+      const line = g.map((x) => x.ar ? U.esc(x.ar) : '<span class="unk" data-en="' + U.esc(norm(x.en)) + '">' + U.esc(x.en) + '</span>').join(' ');
+      const chips = g.filter((x) => x.len === 1 && !SKIP.has(norm(x.en))).map((x) => x.ar
+        ? '<span class="wchip"><b dir="ltr">' + U.esc(x.en) + '</b> · ' + U.esc(x.ar) + '</span>'
+        : '<span class="wchip unk" data-en="' + U.esc(norm(x.en)) + '"><b dir="ltr">' + U.esc(x.en) + '</b> · ؟</span>').join('');
       return '<div class="card tight"><div class="kicker">المعنى التقريبي</div>' +
         '<div style="margin-top:6px;font-size:15px;line-height:1.9">' + line + '</div>' +
-        '<div class="kicker" style="margin-top:12px">كلمة بكلمة</div><div class="wchips">' + chips + '</div></div>';
+        '<div class="kicker" style="margin-top:12px">كلمة بكلمة</div><div class="wchips">' + chips + '</div>' +
+        '<div class="xs muted" data-mt-note style="margin-top:8px"></div></div>';
     };
     D.querySelector('[data-act="tr"]').onclick = () => {
       const t = D.getElementById('trIn').value.trim();
       if (!t) { U.toast('اكتب سؤال'); return; }
       D.getElementById('trOut').innerHTML = render(t);
       bindWords(D.getElementById('trOut'));
+      fillOnline(t, D.getElementById('trOut'));
     };
     D.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => {
       const c = S.getCard(b.dataset.q);
       D.getElementById('trIn').value = c.q;
       D.getElementById('trOut').innerHTML = render(c.q);
       bindWords(D.getElementById('trOut'));
+      fillOnline(c.q, D.getElementById('trOut'));
       D.getElementById('trOut').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }));
   };
@@ -185,5 +262,8 @@
   T.bindWords = bindWords;
   T.wordSheet = wordSheet;
   T.wiki = wiki;
+  T.onlineWord = onlineWord;
+  T.fillOnline = fillOnline;
+  T.missingWords = missingWords;
   root.Translate = T;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -404,6 +404,8 @@ body.running .runner-foot{padding-bottom:calc(16px + var(--safe-b))}
 .qtext .w{border-bottom:1px dashed rgba(37,224,200,.5);cursor:pointer}
 .qtext .w:active{background:rgba(37,224,200,.18)}
 .unk{color:var(--muted);border-bottom:1px dashed var(--line-2)}
+.mt{color:var(--teal)}
+.wchip.mt{border-color:rgba(37,224,200,.35)}
 
 /* ===== cheat sheet ===== */
 .cheatrow{padding:10px 0;border-bottom:1px solid var(--line)}
