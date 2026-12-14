@@ -228,7 +228,7 @@ textarea.input{min-height:150px;resize:vertical;line-height:1.8}
 .runner-head .dot{width:4px;height:4px;border-radius:50%;background:var(--muted-2)}
 .runner-body{flex:1;overflow-y:auto;padding:8px 16px 12px;max-width:560px;margin:0 auto;width:100%;
   display:flex;flex-direction:column;-webkit-overflow-scrolling:touch}
-.qcard{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:6px 0 4px;min-height:0}
+.qcard{flex:1;display:flex;flex-direction:column;justify-content:flex-start;gap:14px;padding:7vh 0 8px;min-height:0}
 .qcard .qmeta{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .qtext{font-family:var(--ff-display);font-weight:800;font-size:clamp(21px,6.2vw,29px);line-height:1.5;letter-spacing:-.3px;
   animation:qin .4s cubic-bezier(.2,.8,.2,1)}
@@ -346,3 +346,8 @@ textarea.input{min-height:150px;resize:vertical;line-height:1.8}
 .d1{animation-delay:.05s}.d2{animation-delay:.1s}.d3{animation-delay:.15s}.d4{animation-delay:.2s}
 .tap-scale:active{transform:scale(.97)}
 @media(min-width:600px){body{padding-bottom:24px}.tabbar{position:sticky;bottom:0;border-radius:22px 22px 0 0;border:1px solid var(--line);max-width:560px;margin:0 auto}}
+
+/* runner takes over the screen: no tabbar, no install bar, no appbar */
+body.running .tabbar,body.running .install-bar,body.running .appbar{display:none!important}
+body.running{padding-bottom:0}
+body.running .runner-foot{padding-bottom:calc(16px + var(--safe-b))}

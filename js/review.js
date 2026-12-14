@@ -61,12 +61,15 @@
       D.body.appendChild(el);
     }
     el.hidden = false;
+    D.body.classList.add('running');
+    const ib = D.getElementById('installBar'); if (ib) ib.hidden = true;
     D.body.style.overflow = 'hidden';
   }
 
   function unmount() {
     const el = D.getElementById('runner');
     if (el) { el.hidden = true; el.innerHTML = ''; }
+    D.body.classList.remove('running');
     D.body.style.overflow = '';
     U.stopSpeak();
   }
