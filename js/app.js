@@ -4,7 +4,7 @@
   const D = document;
   const S = root.Store, U = root.UI;
 
-  const BUILD = '28';
+  const BUILD = '29';
 
   const TITLES = {
     today: ['النهاردة', ''],
@@ -192,9 +192,9 @@
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferred = e;
-      if (!S.get().profile.installDismissed && !matchMedia('(display-mode: standalone)').matches) {
-        setTimeout(() => { bar.hidden = false; D.body.classList.add('has-install'); }, 4000);
-      }
+      /* مفيش بار عايم فوق المحتوى — البطاقة بقت جوه الصفحة نفسها */
+      if (root.App) root.App.deferredInstall = deferred;
+      if (/^#\/today/.test(location.hash || '#/today')) { try { root.App.route(); } catch (err) {} }
     });
     D.getElementById('installClose').onclick = () => {
       bar.hidden = true;

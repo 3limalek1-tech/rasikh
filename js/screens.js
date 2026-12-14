@@ -30,6 +30,18 @@
       '</div></section>';
   }
 
+  function installCard(st) {
+    if (st.profile.installDismissed) return '';
+    if (matchMedia('(display-mode: standalone)').matches) return '';
+    return '<section class="card tight" style="border-color:rgba(139,92,255,.35);background:rgba(139,92,255,.07)">' +
+      '<div class="row between" style="gap:10px;align-items:center">' +
+        '<div style="flex:1"><b class="small">ثبّت راسخ</b>' +
+        '<div class="xs muted" style="margin-top:2px">يفتح من الشاشة الرئيسية ويشتغل بدون نت.</div></div>' +
+        '<button class="btn sm primary" data-act="install" style="flex:0 0 auto">تثبيت</button>' +
+        '<button class="icon-btn" data-act="installdismiss" aria-label="مش دلوقتي" style="flex:0 0 auto">✕</button>' +
+      '</div></section>';
+  }
+
   function downloadBackup() {
     const st = S.get();
     const blob = new Blob([S.exportJSON()], { type: 'application/json' });
@@ -93,6 +105,7 @@
       '<div class="tile gold"><div class="v">' + streak + '</div><div class="k">يوم متواصل</div></div>' +
     '</div>';
 
+    h += installCard(st);
     h += backupBlock(st);
 
     if (nextExam) {
@@ -174,6 +187,17 @@
         }
         root.Review.start({});
       };
+      const ib = v.querySelector('[data-act="install"]');
+      if (ib) ib.onclick = async () => {
+        const p = root.App && root.App.deferredInstall;
+        if (!p) { U.toast('من قائمة المتصفح: النقط التلاتة ← تثبيت التطبيق'); return; }
+        p.prompt();
+        try { await p.userChoice; } catch (e) {}
+        root.App.deferredInstall = null;
+        root.App.route();
+      };
+      const idb = v.querySelector('[data-act="installdismiss"]');
+      if (idb) idb.onclick = () => { S.get().profile.installDismissed = true; S.save(); root.App.route(); };
       const bk = v.querySelector('[data-act="backup"]');
       if (bk) bk.onclick = downloadBackup;
       const mb = v.querySelector('[data-act="minute"]');

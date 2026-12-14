@@ -563,3 +563,6 @@ button,.btn,.chip,.lrow,.tab,.ansbtn,.seg button,[role="button"]{min-height:40px
 .linkbtn{min-height:30px;padding:5px 2px;font-size:12px}
 .filerow [data-rmfile]{min-width:34px!important;min-height:34px!important}
 .chip{display:inline-flex;align-items:center}
+
+/* البار العايم اتشال: التثبيت بقى بطاقة جوه الصفحة */
+.install-bar{display:none!important}
