@@ -654,14 +654,15 @@
       '<section class="card"><div class="card-h"><h3>استورد محتوى — ' + esc(s.name) + '</h3></div>' +
         '<label class="field"><span>عنوان المحاضرة</span><input class="input" id="impTitle" placeholder="مثال: المحاضرة ٥ — التنظيم"></label>' +
         '<label class="field"><span>النص (الصق المحاضرة أو الملزمة هنا)</span><textarea class="input" id="impText" placeholder="الصق هنا… كل ما النص يكون منظم بعناوين ونقاط، كل ما الأسئلة تطلع أحسن"></textarea></label>' +
-        '<div class="row between" style="gap:8px;margin-bottom:10px">' +
-          '<label class="btn sm ghost" style="cursor:pointer">' + U.icon('upload', 16) + ' من ملف' +
-            '<input type="file" id="impFile" accept=".txt,.md,.csv,.pdf,.docx,image/*,text/plain,application/pdf" hidden></label>' +
+        '<div class="row between" style="gap:8px;margin-bottom:6px">' +
+          '<label class="btn sm ghost" style="cursor:pointer">' + U.icon('upload', 16) + ' اختار ملف أو أكتر' +
+            '<input type="file" id="impFile" multiple accept=".txt,.md,.csv,.pdf,.docx,image/*,text/plain,application/pdf" hidden></label>' +
           '<span class="xs muted" id="impCount">0 كلمة</span>' +
         '</div>' +
+        '<div id="fileList" class="stack sm" style="margin-bottom:10px"></div>' +
         '<div class="field"><span>كثافة الأسئلة</span><div class="seg" id="densSeg">' +
           '<button data-d="light">خفيف</button><button data-d="normal" class="on">متوسط</button><button data-d="rich">غني</button></div></div>' +
-        '<button class="btn primary block" data-act="gen">حوّلها أسئلة</button>' +
+        '<button class="btn primary block" id="genBtn" data-act="gen" disabled>حوّلها أسئلة</button>' +
         '<p class="xs muted" id="impStatus" style="margin-top:8px">PDF، Word، صورة، أو نص — كله بيتقرا على جهازك. الصور بتمر على OCR: النص المطبوع بينفع، الخط اليدوي مش مضمون.</p>' +
       '</section>' +
       '<div id="preview"></div>' +
@@ -671,35 +672,71 @@
       let extracted = null;
       const ta = D.getElementById('impText');
       const cnt = D.getElementById('impCount');
-      const updateCount = () => { cnt.textContent = (ta.value.trim().split(/\s+/).filter(Boolean).length) + ' كلمة'; };
-      ta.oninput = updateCount;
-      D.getElementById('impFile').onchange = async (e) => {
-        const f = e.target.files[0];
-        if (!f) return;
-        const status = D.getElementById('impStatus');
-        const setStatus = (t) => { if (status) status.textContent = t; };
-        setStatus('بيقرا الملف…');
-        try {
-          const res = await root.Import.read(f, (label, pct) => {
-            setStatus(label + (pct != null && pct < 1 ? ' (' + Math.round(pct * 100) + '%)' : ''));
-          });
-          ta.value = res.text || '';
-          updateCount();
-          setStatus(res.note || 'جاهز — راجع النص وبعدها حوّله أسئلة');
-          if (!D.getElementById('impTitle').value) D.getElementById('impTitle').value = f.name.replace(/\.[^.]+$/, '');
-          if (!res.text || res.text.length < 40) setStatus('النص اللي طلع قصير جدًا. لو الملف صور/سكانر، جرّب تصوّره وتستورد الصورة نفسها.');
-        } catch (err) {
-          console.warn(err);
-          setStatus('مش قادر أقرا الملف ده: ' + (err.message || ''));
+      const genBtn = D.getElementById('genBtn');
+      const wordsNow = () => ta.value.trim().split(/\s+/).filter(Boolean).length;
+      const updateCount = () => { cnt.textContent = wordsNow() + ' كلمة'; };
+      const refreshBtn = () => {
+        const w = wordsNow();
+        if (genBtn) {
+          genBtn.disabled = w === 0;
+          genBtn.textContent = w === 0 ? 'حوّلها أسئلة' : 'حوّلها أسئلة (' + w + ' كلمة)';
         }
       };
+      ta.oninput = () => { updateCount(); refreshBtn(); };
+      refreshBtn();
+      D.getElementById('impFile').onchange = async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        const status = D.getElementById('impStatus');
+        const list = D.getElementById('fileList');
+        const setStatus = (t) => { if (status) status.textContent = t; };
+        let added = 0;
+        list.innerHTML = '';
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          const row = D.createElement('div');
+          row.className = 'filerow';
+          row.innerHTML = '<span class="fico">📄</span><span class="fname">' + U.esc(f.name) + '</span><span class="fstat">…</span>';
+          list.appendChild(row);
+          const stat = row.querySelector('.fstat');
+          setStatus('بيقرا ' + (i + 1) + ' من ' + files.length + ': ' + f.name);
+          try {
+            const res = await root.Import.read(f, (label, pct) => {
+              stat.textContent = label + (pct != null && pct < 1 ? ' ' + Math.round(pct * 100) + '٪' : '');
+            });
+            const text = (res.text || '').trim();
+            if (text.length > 20) {
+              ta.value = (ta.value.trim() ? ta.value.trim() + '\n\n' : '') + '# ' + f.name.replace(/\.[^.]+$/, '') + '\n' + text;
+              added++;
+              stat.textContent = text.split(/\s+/).filter(Boolean).length + ' كلمة ✓';
+              stat.classList.add('ok');
+            } else {
+              stat.textContent = res.kind === 'image' || res.scanned ? 'مفيش نص — جرّب صورة أوضح' : 'الملف فاضي';
+              stat.classList.add('bad');
+            }
+            if (!D.getElementById('impTitle').value) D.getElementById('impTitle').value = f.name.replace(/\.[^.]+$/, '');
+          } catch (err) {
+            console.warn(err);
+            stat.textContent = 'فشل';
+            stat.classList.add('bad');
+          }
+        }
+        updateCount(); refreshBtn();
+        setStatus(added
+          ? 'جاهز — ' + added + ' من ' + files.length + ' ملف اتقروا. راجع النص وبعدها دوس «حوّلها أسئلة»'
+          : 'مفيش نص اتقرا من الملفات دي — جرّب ملف تاني أو الصق النص');
+        e.target.value = '';
+      };
+
       v.querySelectorAll('#densSeg button').forEach((b) => (b.onclick = () => {
         v.querySelectorAll('#densSeg button').forEach((x) => x.classList.remove('on'));
         b.classList.add('on'); density = b.dataset.d;
       }));
       v.querySelector('[data-act="gen"]').onclick = () => {
         const text = ta.value.trim();
-        if (text.split(/\s+/).filter(Boolean).length < 40) { U.toast('النص قصير — الصق محاضرة كاملة'); return; }
+        const wc = text.split(/\s+/).filter(Boolean).length;
+        if (wc === 0) { U.toast('لسه مفيش محتوى — اختار ملف من فوق أو الصق المحاضرة الأول'); return; }
+        if (wc < 40) { U.toast('النص ' + wc + ' كلمة بس — محتاج ٤٠ كلمة على الأقل'); return; }
         const res = E.run(text, { density });
         if (!res.cards.length) { U.toast('مفيش أسئلة اتطلعت — جرّب نص أوضح أو كثافة أعلى'); return; }
         extracted = res;
