@@ -4,7 +4,7 @@
   const D = document;
   const S = root.Store, U = root.UI;
 
-  const BUILD = '30';
+  const BUILD = '31';
 
   const TITLES = {
     today: ['النهاردة', ''],

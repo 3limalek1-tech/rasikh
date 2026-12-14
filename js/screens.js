@@ -533,7 +533,8 @@
       h += '<button class="btn block soft" data-act="import">' + U.icon('plus', 18) + ' استورد محاضرة أو ملزمة</button>' +
         '<button class="btn block ghost" style="margin-top:8px" data-act="share">' + U.icon('download', 18) + ' شارك المادة مع زميل</button>' +
         '<p class="xs muted" style="margin-top:6px">بتنزّل ملف صغير فيه بطاقات المادة. زميلك يفتح راسخ ويستورد نفس الملف — من غير حساب ولا سيرفر.</p>';
-      if (!srcs.length) h += '<div class="empty"><div class="glyph">📄</div><h3>مفيش محتوى محفوظ</h3><p>أي محاضرة تحمّلها أو تلصقها بتتحفظ هنا لوحدها — حتى لو مسحت التطبيق من الذاكرة، مش هتحتاج ترفعها تاني.</p></div>';
+      if (!srcs.length) h += '<div class="empty"><div class="glyph">📄</div><h3>مفيش محتوى محفوظ</h3><p>أي محاضرة تحمّلها أو تلصقها بتتحفظ هنا لوحدها — حتى لو مسحت التطبيق من الذاكرة، مش هتحتاج ترفعها تاني.</p>' +
+        '<button class="btn primary" data-act="import">استورد أول محاضرة</button></div>';
       else h += '<p class="xs muted" style="margin-bottom:8px">' + srcs.length + ' محاضرة محفوظة — دوس على أي واحدة تفتحها أو تعيد توليد أسئلتها.</p>' +
         '<div class="list">' + srcs.slice().reverse().map((x) =>
         '<div class="lrow" data-src="' + x.id + '"><span class="ico">📄</span><span class="t"><b>' + esc(x.title) + '</b>' +
@@ -1169,7 +1170,19 @@
     const streak = S.streak();
     const weak = cards.filter((c) => !c.suspended && !SR.isNew(c)).sort((a, b) => SR.mastery(a) - SR.mastery(b)).slice(0, 5);
 
+    if (!cards.length) {
+      view('<div class="empty"><div class="glyph">📊</div><h3>لسه مفيش أرقام</h3>' +
+        '<p>الأرقام هنا بتتحرك أول ما تذاكر أول بطاقة. ابدأ بمحاضرة، والتطبيق يحوّلها أسئلة.</p>' +
+        '<a class="btn primary" href="#/subjects">ضيف محتوى</a></div>');
+      return;
+    }
+
     let h = '<div class="stack">';
+    if (!n) {
+      h += '<section class="card tight" style="border-color:rgba(37,224,200,.3);background:rgba(37,224,200,.06)">' +
+        '<div class="small">مفيش مراجعة لسه — أول ما تجاوب أول بطاقة، الأرقام والخريطة هنا هتبدأ تتحرك.</div>' +
+        '<a class="btn sm soft" style="margin-top:8px" href="#/today">ابدأ مراجعة</a></section>';
+    }
     h += '<section class="card hero"><div class="row between"><div><div class="kicker">إجمالي</div>' +
       '<h2 style="font-size:22px">' + acc + '% استدعاء صحيح</h2>' +
       '<p class="small muted">من ' + n + ' مراجعة · ' + U.mins(min) + ' مذاكرة</p></div>' +
