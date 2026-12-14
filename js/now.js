@@ -78,7 +78,7 @@
 
     if (fresh > 0 && !night) {
       const n = Math.min(fresh, st.profile.newPerDay);
-      return { icon: '✨', kicker: 'دلوقتي', text: 'عندك ' + U.arCount(n, 'بطاقة واحدة', 'بطاقتين', 'بطاقات', 'بطاقة') + ' جديدة — خدهم واحد واحد', sub: 'الجديد هو اللي بيبني المخزون', btn: 'ابدأ', action: 'study' };
+      return { icon: '✨', kicker: 'دلوقتي', text: 'عندك ' + root.UI.arCount(n, 'بطاقة واحدة', 'بطاقتين', 'بطاقات', 'بطاقة') + ' جديدة — خدهم واحد واحد', sub: 'الجديد هو اللي بيبني المخزون', btn: 'ابدأ', action: 'study' };
     }
 
     // weakest chapter
