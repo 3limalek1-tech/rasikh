@@ -105,7 +105,7 @@
         '<div class="row between"><span class="badge">' + esc(sub ? sub.emoji + ' ' + sub.name : 'سؤال') + '</span>' +
         '<span class="mono" id="mTimer" style="font-family:var(--ff-display);font-weight:900;font-size:26px;color:var(--teal)">٠:٦٠</span></div>' +
         '<div class="bar" style="margin:10px 0 16px"><i id="mBar" style="width:100%;transition:width 1s linear"></i></div>' +
-        '<div style="font-family:var(--ff-display);font-weight:800;font-size:19px;line-height:1.7">' + esc(card.q).replace(/⬜+/g, '<span style="color:var(--teal)">⬜⬜</span>') + '</div>' +
+        '<div dir="auto" style="font-family:var(--ff-display);font-weight:800;font-size:19px;line-height:1.7">' + esc(card.q).replace(/⬜+/g, '<span style="color:var(--teal)">⬜⬜</span>') + '</div>' +
         '<div id="mAns" hidden class="atext" style="margin-top:14px;text-align:start">' + esc(card.a).replace(/\n/g, '<br>') + '</div>' +
         '<div class="row" style="gap:8px;margin-top:16px" id="mBtns">' +
           '<button class="btn primary grow" data-act="reveal">أظهر</button>' +
@@ -193,9 +193,9 @@
             '<div class="row between"><span class="badge">' + (idx + 1) + ' / ' + items.length + '</span>' +
             '<span class="mono" id="rTime">٠.٠</span></div>' +
             '<div class="bar" style="margin:8px 0 14px"><i style="width:' + Math.round((idx / items.length) * 100) + '%"></i></div>' +
-            '<div style="font-family:var(--ff-display);font-weight:800;font-size:18px;line-height:1.7">' + esc(it.card.q).replace(/⬜+/g, '<span style="color:var(--teal)">⬜⬜</span>') + '</div>' +
+            '<div dir="auto" style="font-family:var(--ff-display);font-weight:800;font-size:18px;line-height:1.7">' + esc(it.card.q).replace(/⬜+/g, '<span style="color:var(--teal)">⬜⬜</span>') + '</div>' +
             '<div class="stack sm" style="margin-top:14px" id="rOpts">' + it.options.map((o, i) =>
-              '<button class="opt" data-o="' + i + '">' + esc(o) + '</button>').join('') + '</div>' +
+              '<button class="opt" data-o="' + i + '" dir="auto">' + esc(o) + '</button>').join('') + '</div>' +
           '</section></div>';
         view(hh, (v) => {
           v.querySelectorAll('[data-o]').forEach((b) => (b.onclick = () => pick(parseInt(b.dataset.o, 10), b)));

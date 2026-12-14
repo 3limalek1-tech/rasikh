@@ -52,7 +52,7 @@
       view('<div class="stack">' +
         '<section class="card hero" style="text-align:center">' +
           '<div class="kicker">' + esc(sub ? sub.emoji + ' ' + sub.name : '') + ' · ' + (i + 1) + ' / ' + queue.length + '</div>' +
-          '<div style="font-family:var(--ff-display);font-weight:800;font-size:19px;line-height:1.8;margin-top:8px">' + esc(card.q).replace(/⬜+/g, '<span style="color:var(--teal)">⬜⬜</span>') + '</div>' +
+          '<div dir="auto" style="font-family:var(--ff-display);font-weight:800;font-size:19px;line-height:1.8;margin-top:8px">' + esc(card.q).replace(/⬜+/g, '<span style="color:var(--teal)">⬜⬜</span>') + '</div>' +
           '<div id="vState" class="small muted" style="margin-top:10px">التطبيق هيقرا السؤال، وبعدها يسمعك</div>' +
           '<div id="vHeard" class="atext" style="margin-top:12px;text-align:start;min-height:20px"></div>' +
           '<div id="vScore" style="margin-top:10px"></div>' +
@@ -110,7 +110,7 @@
       const sub = S.getSubject(card.subjectId);
       view('<div class="stack"><section class="card">' +
         '<div class="kicker">الإجابة</div>' +
-        '<div class="atext" style="margin-top:6px">' + esc(card.a).replace(/\n/g, '<br>') + '</div>' +
+        '<div class="atext" dir="auto" style="margin-top:6px">' + esc(card.a).replace(/\n/g, '<br>') + '</div>' +
         (pct != null ? '<div class="score-row" style="margin-top:12px"><span class="pct" style="color:' + col + '">' + pct + '%</span><span class="grow small muted">تطابق كلامك مع الإجابة</span></div>' +
           '<div class="xs muted">سمعت: ' + esc(heardText) + '</div>' : '') +
         '<div class="row" style="gap:8px;margin-top:14px">' +

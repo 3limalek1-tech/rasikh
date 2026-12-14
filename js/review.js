@@ -116,7 +116,7 @@
       '<div class="runner-body">' +
         '<div class="qcard">' +
           meta +
-          '<div class="qtext" id="qtext">' + fmtQ(card.q) + '</div>' +
+          '<div class="qtext" id="qtext" dir="auto">' + fmtQ(card.q) + '</div>' +
           '<div id="trSlot" class="trbox" hidden></div>' +
           '<div id="answerSlot"></div>' +
         '</div>' +
@@ -215,7 +215,7 @@
     const TR = root.Translate;
     const aTr = TR && TR.hasEnglish(card.a) ? '<div class="trbox" style="margin-top:8px"><span class="kicker">الإجابة بالعربي</span><div>' + U.esc(TR.arabicLine(card.a)) + '</div></div>' : '';
     D.getElementById('answerSlot').innerHTML = scoreHtml +
-      '<div class="atext">' + fmtA(card.a) + '</div>' + aTr +
+      '<div class="atext" dir="auto">' + fmtA(card.a) + '</div>' + aTr +
       (card.src ? '<div class="srcnote" style="margin-top:10px">من المحاضرة: ' + U.esc(card.src.slice(0, 220)) + (card.src.length > 220 ? '…' : '') + '</div>' : '');
 
     const now = Date.now();

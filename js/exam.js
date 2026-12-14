@@ -174,9 +174,9 @@
         '<section class="card"><div class="row between"><span class="badge">سؤال ' + (idx + 1) + ' / ' + mock.items.length + '</span>' +
         '<span class="mono xs" id="mkTime">' + Math.round((Date.now() - t0) / 1000) + ' ث</span></div>' +
         '<div class="bar" style="margin:8px 0 14px"><i style="width:' + Math.round((idx / mock.items.length) * 100) + '%"></i></div>' +
-        '<div style="font-family:var(--ff-display);font-weight:800;font-size:17px;line-height:1.8">' + esc(it.stem) + '</div>' +
+        '<div dir="auto" style="font-family:var(--ff-display);font-weight:800;font-size:17px;line-height:1.8">' + esc(it.stem) + '</div>' +
         '<div class="stack sm" style="margin-top:14px">' + it.options.map((o, i) =>
-          '<button class="opt ' + (picked === i ? 'sel' : '') + '" data-o="' + i + '"><span class="ol">' + 'ABCD'[i] + '</span><span>' + esc(o) + '</span></button>').join('') + '</div>' +
+          '<button class="opt ' + (picked === i ? 'sel' : '') + '" data-o="' + i + '" dir="auto"><span class="ol">' + 'ABCD'[i] + '</span><span>' + esc(o) + '</span></button>').join('') + '</div>' +
         '<div class="row" style="gap:8px;margin-top:14px">' +
           (idx > 0 ? '<button class="btn ghost" data-act="prev">السابق</button>' : '') +
           '<button class="btn primary grow" data-act="next">' + (idx === mock.items.length - 1 ? 'سلّم' : 'التالي') + '</button>' +

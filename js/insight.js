@@ -44,7 +44,7 @@
           '<span class="grow"></span><span class="badge">' + bySub[k].length + '</span></div>';
         bySub[k].slice(0, 40).forEach((r) => {
           const tr = S.topReason(r.c.id);
-          h += '<div class="cheatrow"><div class="cheatq">' + esc(r.c.q) + '</div>' +
+          h += '<div class="cheatrow"><div class="cheatq" dir="auto">' + esc(r.c.q) + '</div>' +
             '<div class="cheata">' + esc(r.c.a).replace(/\n/g, ' · ') + '</div>' +
             '<div class="cheatmeta">' + (r.c.hist.again ? '<span class="badge due">غلطتها ' + r.c.hist.again + '</span>' : '') +
             (tr ? '<span class="badge">' + esc(tr.meta.short) + '</span>' : '') +

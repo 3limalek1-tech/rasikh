@@ -154,8 +154,8 @@
     return '<div class="qmeta" style="margin-bottom:8px">' +
         (sub ? '<span class="badge">' + esc(sub.emoji + ' ' + sub.name) + '</span>' : '') +
         '<span class="badge">' + esc(card.heading || 'بطاقة') + '</span></div>' +
-      '<div style="font-family:var(--ff-display);font-weight:800;font-size:17px;line-height:1.6">' + qfmt(card.q) + '</div>' +
-      '<div id="minuteAnswer" hidden style="margin-top:10px" class="atext">' + esc(card.a).replace(/\n/g, '<br>') + '</div>' +
+      '<div dir="auto" style="font-family:var(--ff-display);font-weight:800;font-size:17px;line-height:1.6">' + qfmt(card.q) + '</div>' +
+      '<div id="minuteAnswer" hidden dir="auto" style="margin-top:10px" class="atext">' + esc(card.a).replace(/\n/g, '<br>') + '</div>' +
       '<div class="row" style="gap:8px;margin-top:12px" id="minuteBtns">' +
         '<button class="btn primary grow" data-act="m-reveal">أظهر</button>' +
         '<button class="btn ghost" data-act="m-full">الجلسة كلها</button>' +
@@ -203,8 +203,8 @@
     return '<section class="card morning fadein" id="morningCard">' +
       '<div class="row between"><span class="kicker">سؤال الصبح</span>' +
       '<span class="badge">' + esc(sub ? sub.emoji + ' ' + sub.name : '') + '</span></div>' +
-      '<div class="qtext" style="margin-top:10px;font-size:18px">' + qfmt(card.q) + '</div>' +
-      '<div id="mornAns" hidden class="atext" style="margin-top:10px">' + esc(card.a).replace(/\n/g, '<br>') + '</div>' +
+      '<div class="qtext" dir="auto" style="margin-top:10px;font-size:18px">' + qfmt(card.q) + '</div>' +
+      '<div id="mornAns" hidden dir="auto" class="atext" style="margin-top:10px">' + esc(card.a).replace(/\n/g, '<br>') + '</div>' +
       '<div class="row" style="gap:8px;margin-top:14px" id="mornBtns">' +
         '<button class="btn primary grow" data-act="morn-reveal">أظهر</button>' +
         '<button class="btn ghost" data-act="morn-later">بعدين</button>' +
@@ -690,7 +690,7 @@
           ph += '<div class="card tight" data-prev="' + i + '" style="padding:11px 12px">' +
             '<div class="row between" style="margin-bottom:4px"><span class="badge">' + (label[c.kind] || c.kind) + '</span>' +
             '<button class="icon-btn" data-del="' + i + '" style="width:28px;height:28px" aria-label="شيل">' + U.icon('trash', 14) + '</button></div>' +
-            '<div style="font-size:14px;font-weight:600;line-height:1.6">' + qfmt(c.q) + '</div>' +
+            '<div dir="auto" style="font-size:14px;font-weight:600;line-height:1.6">' + qfmt(c.q) + '</div>' +
             '<div class="small muted" style="margin-top:4px;line-height:1.7">' + esc(c.a).replace(/\n/g, ' · ') + '</div>' +
           '</div>';
         });
