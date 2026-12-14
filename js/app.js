@@ -4,7 +4,7 @@
   const D = document;
   const S = root.Store, U = root.UI;
 
-  const BUILD = '13';
+  const BUILD = '14';
 
   const TITLES = {
     today: ['النهاردة', ''],
@@ -197,7 +197,11 @@
 
     // keep the day fresh when the app comes back
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && !document.getElementById('runner')) route();
+      if (document.hidden || document.getElementById('runner')) return;
+      // شاشة الاستيراد بتبني نفسها من حالتها المحفوظة، ومش محتاجة تتعرّض
+      // لإعادة رسم وهي بتقرا ملف — الرجوع من شاشة اختيار الملفات كان بيعيد رسمها
+      if (parseHash().name === 'import') return;
+      route();
     });
   }
 

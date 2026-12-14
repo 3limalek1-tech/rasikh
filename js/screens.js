@@ -652,14 +652,174 @@
   };
 
   /* ============================ استيراد ============================ */
+  /* حالة الاستيراد بتعيش بره الرسم. كائن واحد لكل مادة، بيفضل موجود مهما حصل
+     إعادة رسم للشاشة (زي ما بيحصل لما ترجع من شاشة اختيار الملفات في أندرويد).
+     العدّاد واسم الزرار ومعالج الضغط كلهم بيقروا من الكائن ده وقت التنفيذ،
+     مش من نسخة قديمة اتعملت وقت الرسم. */
+  const IMP = {};
+  function impState(subjectId) {
+    let s = IMP[subjectId];
+    if (!s) {
+      s = IMP[subjectId] = {
+        files: [],
+        pasted: '',
+        title: '',
+        draftId: null,
+        density: 'normal',
+        status: '',
+        srcLoaded: null,
+        extracted: null,
+        seq: 0
+      };
+    }
+    return s;
+  }
+  function impWords(t) { return String(t || '').trim().split(/\s+/).filter(Boolean).length; }
+  function impFilesText(s) {
+    return s.files.filter((f) => f.status === 'ok' && f.text).map((f) => f.text).join('\n\n');
+  }
+  function impPasted(s) {
+    const ta = D.getElementById('impText');
+    const live = ta ? String(ta.value || '') : '';
+    return (live.trim() ? live : String(s.pasted || '')).trim();
+  }
+  function impCombined(s) {
+    return [impPasted(s), impFilesText(s).trim()].filter(Boolean).join('\n\n');
+  }
+  function impTitleValue(s) {
+    const inp = D.getElementById('impTitle');
+    const live = inp ? String(inp.value || '').trim() : '';
+    return live || String(s.title || '').trim();
+  }
+
+  /* كل حاجة بتقرا الحالة الحالية وتكتب في العناصر الموجودة دلوقتي بالـ id */
+  function impSync(subjectId) {
+    const s = impState(subjectId);
+    const w = impWords(impCombined(s));
+    const cnt = D.getElementById('impCount');
+    if (cnt) cnt.textContent = w + ' كلمة' + (s.files.length ? ' · ' + s.files.length + ' ملف' : '');
+    const gen = D.getElementById('genBtn');
+    if (gen) {
+      gen.disabled = w === 0;
+      gen.textContent = w === 0 ? 'حوّلها أسئلة' : 'حوّلها أسئلة (' + w + ' كلمة)';
+    }
+    const clr = D.getElementById('clearFiles');
+    if (clr) clr.hidden = !s.files.length;
+    const stt = D.getElementById('impStatus');
+    if (stt && s.status) stt.textContent = s.status;
+    const ti = D.getElementById('impTitle');
+    if (ti && !ti.value && s.title) ti.value = s.title;
+    return w;
+  }
+
+  function impRenderFiles(subjectId) {
+    const s = impState(subjectId);
+    const list = D.getElementById('fileList');
+    if (!list) return;
+    list.innerHTML = s.files.map((f) => {
+      const cls = f.status === 'ok' ? 'ok' : f.status === 'bad' ? 'bad' : '';
+      return '<div class="filerow" data-fid="' + esc(f.id) + '">' +
+        '<span class="fico">📄</span>' +
+        '<span class="fname">' + esc(f.name) + '</span>' +
+        '<span class="fstat ' + cls + '">' + esc(f.label || 'جارٍ القراءة…') + '</span>' +
+        '<button class="icon-btn" data-rmfile="' + esc(f.id) + '" aria-label="شيل الملف" style="width:26px;height:26px;flex:0 0 auto">' + U.icon('trash', 13) + '</button>' +
+        '</div>';
+    }).join('');
+    list.querySelectorAll('[data-rmfile]').forEach((b) => {
+      b.onclick = () => {
+        s.files = s.files.filter((f) => f.id !== b.dataset.rmfile);
+        impRenderFiles(subjectId);
+        impSync(subjectId);
+      };
+    });
+  }
+
+  /* حفظ النص المستورد في المادة على طول — من غير ما يستنى زرار الحفظ */
+  function impPersist(subjectId, titleHint) {
+    const s = impState(subjectId);
+    const text = impCombined(s);
+    const words = impWords(text);
+    if (words < 5) return null;
+    const title = impTitleValue(s) || titleHint || ('محاضرة ' + U.arDate(Date.now()));
+    const chars = text.length;
+    if (s.draftId) {
+      const rec = S.updateSource(s.draftId, { text, words, chars, title });
+      if (rec) return rec;
+    }
+    const made = S.addSource({ subjectId, title, text, words, chars, cards: 0, status: 'draft' });
+    s.draftId = made.id;
+    return made;
+  }
+
+  function impPreview(subjectId) {
+    const s = impState(subjectId);
+    const res = s.extracted;
+    const pv = D.getElementById('preview');
+    if (!res || !pv) return;
+    const title = impTitleValue(s) || ('محاضرة ' + U.arDate(Date.now()));
+    const kinds = res.stats.byKind || {};
+    const label = { def: 'تعريف', list: 'قائمة', num: 'رقم', why: 'سبب', cloze: 'إكمال', concept: 'شرح' };
+    let ph = '<section class="card"><div class="card-h"><h3>الأسئلة الجاهزة (' + res.cards.length + ')</h3></div>' +
+      '<div class="chips" style="margin-bottom:12px">' + Object.keys(kinds).map((k) => '<span class="badge">' + (label[k] || k) + ' ' + kinds[k] + '</span>').join('') + '</div>' +
+      '<div class="stack sm" id="prevList">';
+    res.cards.forEach((c, i) => {
+      ph += '<div class="card tight" data-prev="' + i + '" style="padding:11px 12px">' +
+        '<div class="row between" style="margin-bottom:4px"><span class="badge">' + (label[c.kind] || c.kind) + '</span>' +
+        '<button class="icon-btn" data-del="' + i + '" style="width:28px;height:28px" aria-label="شيل">' + U.icon('trash', 14) + '</button></div>' +
+        '<div dir="auto" style="font-size:14px;font-weight:600;line-height:1.6">' + qfmt(c.q) + '</div>' +
+        '<div class="small muted" style="margin-top:4px;line-height:1.7">' + esc(c.a).replace(/\n/g, ' · ') + '</div>' +
+      '</div>';
+    });
+    ph += '</div><button class="btn primary block" style="margin-top:12px" data-act="save">احفظ ' + res.cards.length + ' بطاقة</button>' +
+      '<p class="xs muted" style="margin-top:8px">شيل أي سؤال مش عاجبك — الباقي هيتحفظ ويدخل جدول المراجعة.</p></section>';
+    pv.innerHTML = ph;
+    pv.querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => {
+      res.cards.splice(parseInt(b.dataset.del, 10), 1);
+      impPreview(subjectId);
+    }));
+    pv.querySelector('[data-act="save"]').onclick = () => {
+      const before = S.get().cards.filter((c) => c.subjectId === subjectId && !c.suspended);
+      const text = impCombined(s);
+      const words = impWords(text);
+      const chars = text.length;
+      let src = s.draftId ? S.updateSource(s.draftId, { title, chars, cards: res.cards.length, status: 'ready', text, words }) : null;
+      if (!src) {
+        src = S.addSource({ subjectId, title, chars, cards: res.cards.length, text, words, status: 'ready' });
+        s.draftId = src.id;
+      }
+      res.cards.forEach((c) => S.addCard(Object.assign({ subjectId, sourceId: src.id }, c)));
+      U.toast('اتحفظت ' + res.cards.length + ' بطاقة');
+      U.haptic([12, 40, 12]);
+      s.files = [];
+      s.pasted = '';
+      s.title = '';
+      s.draftId = null;
+      s.extracted = null;
+      s.status = '';
+      s.srcLoaded = null;
+      if (before.length) return lectureHook(before);
+      location.hash = '#/subject/' + subjectId;
+      root.App.route();
+    };
+    pv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   Screens.import = function (subjectId, params) {
-    const st = S.get();
     const s = S.getSubject(subjectId);
     if (!s) { location.hash = '#/subjects'; return; }
-    const fileTexts = [];
-    let density = 'normal';
-    let extracted = null;
-    let draftId = null;
+    const st = impState(subjectId);
+
+    if (params && params.src && st.srcLoaded !== params.src) {
+      const src = S.get().sources.find((x) => x.id === params.src);
+      if (src) {
+        st.srcLoaded = params.src;
+        st.draftId = src.id;
+        st.pasted = src.text || '';
+        st.title = src.title || '';
+        st.extracted = null;
+        st.status = 'المحاضرة دي محفوظة عندك من ' + U.arDate(src.createdAt) + ' — تقدر تعيد توليد الأسئلة أو تمسحها';
+      }
+    }
 
     let h = '<div class="stack">';
     if (!root.Import) {
@@ -668,7 +828,7 @@
         '<div class="xs muted" style="margin-top:4px">محرّك قراءة PDF/Word مش محمّل. روح «تقدّمي» → «تحديث التطبيق».</div></div>';
     }
     h += '<section class="card"><div class="card-h"><h3>استورد محتوى — ' + esc(s.name) + '</h3></div>' +
-      '<label class="field"><span>عنوان المحاضرة</span><input class="input" id="impTitle" placeholder="مثال: المحاضرة ٥ — التنظيم"></label>' +
+      '<label class="field"><span>عنوان المحاضرة</span><input class="input" id="impTitle" value="' + esc(st.title) + '" placeholder="مثال: المحاضرة ٥ — التنظيم"></label>' +
       '<div class="row between" style="gap:8px;margin-bottom:6px">' +
         '<label class="btn sm ghost" style="cursor:pointer">' + U.icon('upload', 16) + ' اختار ملف أو أكتر' +
           '<input type="file" id="impFile" multiple accept=".txt,.md,.csv,.pdf,.docx,image/*,text/plain,application/pdf" hidden></label>' +
@@ -676,178 +836,120 @@
       '</div>' +
       '<div id="fileList" class="stack sm" style="margin-bottom:8px"></div>' +
       '<button class="btn ghost block sm" id="clearFiles" hidden style="margin-bottom:10px">مسح الملفات</button>' +
-      '<label class="field"><span>أو الصق النص هنا (اختياري)</span><textarea class="input" id="impText" dir="auto" placeholder="الصق المحاضرة أو الملزمة… كل ما النص يكون منظم بعناوين ونقاط، كل ما الأسئلة تطلع أحسن"></textarea></label>' +
+      '<label class="field"><span>أو الصق النص هنا (اختياري)</span><textarea class="input" id="impText" dir="auto" placeholder="الصق المحاضرة أو الملزمة… كل ما النص يكون منظم بعناوين ونقاط، كل ما الأسئلة تطلع أحسن">' + esc(st.pasted) + '</textarea></label>' +
       '<div class="field"><span>كثافة الأسئلة</span><div class="seg" id="densSeg">' +
-        '<button data-d="light">خفيف</button><button data-d="normal" class="on">متوسط</button><button data-d="rich">غني</button></div></div>' +
+        '<button data-d="light">خفيف</button><button data-d="normal">متوسط</button><button data-d="rich">غني</button></div></div>' +
       '<button class="btn primary block" id="genBtn" data-act="gen" disabled>حوّلها أسئلة</button>' +
       '<p class="xs muted" id="impStatus" style="margin-top:8px">PDF، Word، صورة، أو نص — كله بيتقرا على جهازك. الصور بتمر على OCR: النص المطبوع بينفع، الخط اليدوي مش مضمون.</p>' +
     '</section><div id="preview"></div></div>';
 
     view(h, (v) => {
       const el = (id) => D.getElementById(id);
+
+      /* الصفوف المحفوظة في الحالة تترسم من الأول — عشان تعيش أي إعادة رسم */
+      impRenderFiles(subjectId);
+
       const ta = el('impText');
-      const textWords = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
-      const filesText = () => fileTexts.map((f) => f.text).join('\n\n');
-      const combined = () => {
-        const a = ta.value.trim();
-        const b = filesText().trim();
-        return [a, b].filter(Boolean).join('\n\n');
-      };
-      const sync = () => {
-        const w = textWords(combined());
-        const cnt = el('impCount');
-        const gen = el('genBtn');
-        if (cnt) cnt.textContent = w + ' كلمة' + (fileTexts.length ? ' · ' + fileTexts.length + ' ملف' : '');
-        if (gen) {
-          gen.disabled = w === 0;
-          gen.textContent = w === 0 ? 'حوّلها أسئلة' : 'حوّلها أسئلة (' + w + ' كلمة)';
-        }
-        const clr = el('clearFiles');
-        if (clr) clr.hidden = !fileTexts.length;
-      };
-      const setStatus = (t) => { const st2 = el('impStatus'); if (st2) st2.textContent = t; };
-
-      const persist = (titleHint) => {
-        const text = combined();
-        const words = textWords(text);
-        if (words < 5) return null;
-        const title = el('impTitle').value.trim() || titleHint || ('محاضرة ' + U.arDate(Date.now()));
-        const rec = draftId ? S.updateSource(draftId, { text, words, chars: text.length, title }) : null;
-        if (!rec) {
-          const made = S.addSource({ subjectId, title, text, words, chars: text.length, cards: 0, status: 'draft' });
-          draftId = made.id;
-          return made;
-        }
-        return rec;
+      ta.oninput = () => {
+        st.pasted = ta.value;
+        impSync(subjectId);
+        clearTimeout(ta._pt);
+        ta._pt = setTimeout(() => impPersist(subjectId), 900);
       };
 
-      ta.oninput = () => { sync(); clearTimeout(ta._pt); ta._pt = setTimeout(() => persist(), 900); };
-      sync();
+      const ti = el('impTitle');
+      ti.oninput = () => { st.title = ti.value.trim(); };
 
-      if (params && params.src) {
-        const src = S.get().sources.find((x) => x.id === params.src);
-        if (src) {
-          draftId = src.id;
-          ta.value = src.text || '';
-          el('impTitle').value = src.title || '';
-          sync();
-          setStatus('المحاضرة دي محفوظة عندك من ' + U.arDate(src.createdAt) + ' — تقدر تعيد توليد الأسئلة أو تمسحها');
-        }
-      }
+      v.querySelectorAll('#densSeg button').forEach((b) => {
+        b.classList.toggle('on', b.dataset.d === st.density);
+        b.onclick = () => {
+          v.querySelectorAll('#densSeg button').forEach((x) => x.classList.remove('on'));
+          b.classList.add('on');
+          st.density = b.dataset.d;
+        };
+      });
 
       el('clearFiles').onclick = () => {
-        fileTexts.length = 0;
-        el('fileList').innerHTML = '';
-        setStatus('اتمسحت الملفات — تقدر تختار غيرها');
-        sync();
+        st.files = [];
+        st.status = 'اتمسحت الملفات — تقدر تختار غيرها';
+        impRenderFiles(subjectId);
+        impSync(subjectId);
       };
 
       el('impFile').onchange = async (e) => {
         const files = Array.from(e.target.files || []);
+        e.target.value = '';
         if (!files.length) return;
-        const list = el('fileList');
         let okCount = 0;
         for (let i = 0; i < files.length; i++) {
           const f = files[i];
-          const row = D.createElement('div');
-          row.className = 'filerow';
-          row.innerHTML = '<span class="fico">📄</span><span class="fname">' + U.esc(f.name) + '</span><span class="fstat">جارٍ القراءة…</span>';
-          list.appendChild(row);
-          const stat = row.querySelector('.fstat');
-          setStatus('بيقرا ' + (i + 1) + ' من ' + files.length + ': ' + f.name);
+          const rec = { id: 'f' + (++st.seq), name: f.name, text: '', status: 'reading', label: 'جارٍ القراءة…', words: 0 };
+          st.files.push(rec);
+          st.status = 'بيقرا ' + (i + 1) + ' من ' + files.length + ': ' + f.name;
+          impRenderFiles(subjectId);
+          impSync(subjectId);
           const slow = setTimeout(() => {
-            if (!stat.classList.contains('ok') && !stat.classList.contains('bad')) {
-              stat.textContent = 'لسه بيقرا… (ملف كبير)';
-              setStatus('الملف كبير — سيب الشاشة مفتوحة، بيقرا على جهازك');
-            }
+            if (rec.status !== 'reading') return;
+            rec.label = 'لسه بيقرا… (ملف كبير)';
+            st.status = 'الملف كبير — سيب الشاشة مفتوحة، بيقرا على جهازك';
+            impRenderFiles(subjectId);
+            impSync(subjectId);
           }, 8000);
           try {
             const res = await root.Import.read(f, (label, pct) => {
-              stat.textContent = label + (pct != null && pct < 1 ? ' ' + Math.round(pct * 100) + '٪' : '');
+              rec.label = label + (pct != null && pct < 1 ? ' ' + Math.round(pct * 100) + '٪' : '');
+              impRenderFiles(subjectId);
             });
             clearTimeout(slow);
-            const text = (res.text || '').trim();
-            if (textWords(text) >= 5) {
-              fileTexts.push({ name: f.name, text });
+            const text = String((res && res.text) || '').trim();
+            const w = impWords(text);
+            if (w >= 5) {
+              rec.text = text;
+              rec.words = w;
+              rec.status = 'ok';
+              rec.label = w + ' كلمة ✓';
               okCount++;
-              stat.textContent = textWords(text) + ' كلمة ✓';
-              stat.classList.add('ok');
             } else {
-              stat.textContent = (res.kind === 'image' || res.scanned) ? 'مفيش نص — جرّب صورة أوضح' : 'الملف فاضي';
-              stat.classList.add('bad');
+              rec.status = 'bad';
+              rec.label = (res && (res.kind === 'image' || res.scanned)) ? 'مفيش نص — جرّب صورة أوضح' : 'الملف فاضي — مفيش نص فيه';
             }
-            if (!el('impTitle').value) el('impTitle').value = f.name.replace(/\.[^.]+$/, '');
-            persist(f.name.replace(/\.[^.]+$/, ''));
+            if (!impTitleValue(st)) {
+              st.title = f.name.replace(/\.[^.]+$/, '');
+              el('impTitle').value = st.title;
+            }
+            impPersist(subjectId, f.name.replace(/\.[^.]+$/, ''));
           } catch (err) {
             clearTimeout(slow);
             console.warn(err);
             const why = (err && err.message) || '';
-            stat.textContent = /حمّل|load|محمّل/i.test(why) ? 'محرّك القراءة مش محمّل — حدّث التطبيق' : ('فشل: ' + (why.slice(0, 24) || 'خطأ'));
-            stat.classList.add('bad');
+            rec.status = 'bad';
+            rec.label = /حمّل|load|محمّل/i.test(why) ? 'محرّك القراءة مش محمّل — حدّث التطبيق' : ('فشل: ' + (why.slice(0, 24) || 'خطأ'));
           }
-          sync();
+          impRenderFiles(subjectId);
+          impSync(subjectId);
         }
-        sync();
-        const total = textWords(combined());
-        setStatus(okCount
+        const total = impSync(subjectId);
+        st.status = okCount
           ? 'جاهز — ' + okCount + ' ملف اتقرا، الإجمالي ' + total + ' كلمة. دوس «حوّلها أسئلة»'
-          : 'مفيش نص اتقرا من الملفات دي — جرّب ملف تاني أو الصق النص');
-        e.target.value = '';
+          : 'مفيش نص اتقرا من الملفات دي — جرّب ملف تاني أو الصق النص';
+        impSync(subjectId);
       };
-
-      v.querySelectorAll('#densSeg button').forEach((b) => (b.onclick = () => {
-        v.querySelectorAll('#densSeg button').forEach((x) => x.classList.remove('on'));
-        b.classList.add('on'); density = b.dataset.d;
-      }));
 
       el('genBtn').onclick = () => {
-        const text = combined();
-        const wc = textWords(text);
+        /* بيقرا المحتوى من الحالة الحالية نفسها اللي العدّاد بيقرا منها */
+        const text = impCombined(st);
+        const wc = impWords(text);
         if (wc === 0) { U.toast('لسه مفيش محتوى — اختار ملف من فوق أو الصق المحاضرة الأول'); return; }
         if (wc < 40) { U.toast('النص ' + wc + ' كلمة بس — محتاج ٤٠ كلمة على الأقل'); return; }
-        const res = E.run(text, { density });
+        const res = E.run(text, { density: st.density });
         if (!res.cards.length) { U.toast('مفيش أسئلة اتطلعت — جرّب نص أوضح أو كثافة أعلى'); return; }
-        extracted = res;
-        const title = el('impTitle').value.trim() || ('محاضرة ' + U.arDate(Date.now()));
-        renderPreview(res, title, text.length);
+        st.extracted = res;
+        impPersist(subjectId);
+        impPreview(subjectId);
       };
 
-      function renderPreview(res, title, chars) {
-        const kinds = res.stats.byKind || {};
-        const label = { def: 'تعريف', list: 'قائمة', num: 'رقم', why: 'سبب', cloze: 'إكمال', concept: 'شرح' };
-        let ph = '<section class="card"><div class="card-h"><h3>الأسئلة الجاهزة (' + res.cards.length + ')</h3></div>' +
-          '<div class="chips" style="margin-bottom:12px">' + Object.keys(kinds).map((k) => '<span class="badge">' + (label[k] || k) + ' ' + kinds[k] + '</span>').join('') + '</div>' +
-          '<div class="stack sm" id="prevList">';
-        res.cards.forEach((c, i) => {
-          ph += '<div class="card tight" data-prev="' + i + '" style="padding:11px 12px">' +
-            '<div class="row between" style="margin-bottom:4px"><span class="badge">' + (label[c.kind] || c.kind) + '</span>' +
-            '<button class="icon-btn" data-del="' + i + '" style="width:28px;height:28px" aria-label="شيل">' + U.icon('trash', 14) + '</button></div>' +
-            '<div dir="auto" style="font-size:14px;font-weight:600;line-height:1.6">' + qfmt(c.q) + '</div>' +
-            '<div class="small muted" style="margin-top:4px;line-height:1.7">' + esc(c.a).replace(/\n/g, ' · ') + '</div>' +
-          '</div>';
-        });
-        ph += '</div><button class="btn primary block" style="margin-top:12px" data-act="save">احفظ ' + res.cards.length + ' بطاقة</button>' +
-          '<p class="xs muted" style="margin-top:8px">شيل أي سؤال مش عاجبك — الباقي هيتحفظ ويدخل جدول المراجعة.</p></section>';
-        const pv = el('preview');
-        pv.innerHTML = ph;
-        pv.querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => {
-          res.cards.splice(parseInt(b.dataset.del, 10), 1);
-          renderPreview(res, title, chars);
-        }));
-        pv.querySelector('[data-act="save"]').onclick = () => {
-          const before = S.get().cards.filter((c) => c.subjectId === subjectId && !c.suspended);
-          const text = combined();
-          let src = draftId ? S.updateSource(draftId, { title, chars, cards: res.cards.length, status: 'ready', text, words: textWords(text) }) : null;
-          if (!src) src = S.addSource({ subjectId, title, chars, cards: res.cards.length, text, words: textWords(text), status: 'ready' });
-          res.cards.forEach((c) => S.addCard(Object.assign({ subjectId, sourceId: src.id }, c)));
-          U.toast('اتحفظت ' + res.cards.length + ' بطاقة');
-          U.haptic([12, 40, 12]);
-          if (before.length) return lectureHook(before);
-          location.hash = '#/subject/' + subjectId;
-          root.App.route();
-        };
-        pv.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      if (st.extracted) impPreview(subjectId);
+      impSync(subjectId);
     });
   };
 
