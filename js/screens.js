@@ -658,7 +658,7 @@
     }
     h += '<section class="card"><div class="card-h"><h3>استورد محتوى — ' + esc(s.name) + '</h3></div>' +
         '<label class="field"><span>عنوان المحاضرة</span><input class="input" id="impTitle" placeholder="مثال: المحاضرة ٥ — التنظيم"></label>' +
-        '<label class="field"><span>النص (الصق المحاضرة أو الملزمة هنا)</span><textarea class="input" id="impText" placeholder="الصق هنا… كل ما النص يكون منظم بعناوين ونقاط، كل ما الأسئلة تطلع أحسن"></textarea></label>' +
+        '<label class="field"><span>النص (الصق المحاضرة أو الملزمة هنا)</span><textarea class="input" id="impText" dir="auto" placeholder="الصق هنا… كل ما النص يكون منظم بعناوين ونقاط، كل ما الأسئلة تطلع أحسن"></textarea></label>' +
         '<div class="row between" style="gap:8px;margin-bottom:6px">' +
           '<label class="btn sm ghost" style="cursor:pointer">' + U.icon('upload', 16) + ' اختار ملف أو أكتر' +
             '<input type="file" id="impFile" multiple accept=".txt,.md,.csv,.pdf,.docx,image/*,text/plain,application/pdf" hidden></label>' +
