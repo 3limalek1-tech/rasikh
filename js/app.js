@@ -4,6 +4,8 @@
   const D = document;
   const S = root.Store, U = root.UI;
 
+  const BUILD = '10';
+
   const TITLES = {
     today: ['النهاردة', ''],
     subjects: ['موادّي', ''],
@@ -199,7 +201,7 @@
     });
   }
 
-  root.App = { route, init, parseHash };
+  root.App = { route, init, parseHash, BUILD };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })(typeof window !== 'undefined' ? window : globalThis);

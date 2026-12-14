@@ -650,8 +650,13 @@
     const st = S.get();
     const s = S.getSubject(subjectId);
     if (!s) { location.hash = '#/subjects'; return; }
-    let h = '<div class="stack">' +
-      '<section class="card"><div class="card-h"><h3>استورد محتوى — ' + esc(s.name) + '</h3></div>' +
+    let h = '<div class="stack">';
+    if (!root.Import) {
+      h += '<div class="card tight" style="border-color:rgba(255,107,139,.5);background:rgba(255,107,139,.09)">' +
+        '<b class="small">النسخة القديمة لسه شغالة</b>' +
+        '<div class="xs muted" style="margin-top:4px">محرّك قراءة PDF/Word مش محمّل في الصفحة دي. روح «تقدّمي» → «تحديث التطبيق»، أو اقفل التطبيق وافتحه تاني.</div></div>';
+    }
+    h += '<section class="card"><div class="card-h"><h3>استورد محتوى — ' + esc(s.name) + '</h3></div>' +
         '<label class="field"><span>عنوان المحاضرة</span><input class="input" id="impTitle" placeholder="مثال: المحاضرة ٥ — التنظيم"></label>' +
         '<label class="field"><span>النص (الصق المحاضرة أو الملزمة هنا)</span><textarea class="input" id="impText" placeholder="الصق هنا… كل ما النص يكون منظم بعناوين ونقاط، كل ما الأسئلة تطلع أحسن"></textarea></label>' +
         '<div class="row between" style="gap:8px;margin-bottom:6px">' +
@@ -700,10 +705,17 @@
           list.appendChild(row);
           const stat = row.querySelector('.fstat');
           setStatus('بيقرا ' + (i + 1) + ' من ' + files.length + ': ' + f.name);
+          const slow = setTimeout(() => {
+            if (!stat.classList.contains('ok') && !stat.classList.contains('bad')) {
+              stat.textContent = 'لسه بيقرا… (ملف كبير)';
+              setStatus('الملف كبير — سيب الشاشة مفتوحة، بيقرا على جهازك');
+            }
+          }, 8000);
           try {
             const res = await root.Import.read(f, (label, pct) => {
               stat.textContent = label + (pct != null && pct < 1 ? ' ' + Math.round(pct * 100) + '٪' : '');
             });
+            clearTimeout(slow);
             const text = (res.text || '').trim();
             if (text.length > 20) {
               ta.value = (ta.value.trim() ? ta.value.trim() + '\n\n' : '') + '# ' + f.name.replace(/\.[^.]+$/, '') + '\n' + text;
@@ -716,8 +728,10 @@
             }
             if (!D.getElementById('impTitle').value) D.getElementById('impTitle').value = f.name.replace(/\.[^.]+$/, '');
           } catch (err) {
+            clearTimeout(slow);
             console.warn(err);
-            stat.textContent = 'فشل';
+            const why = (err && err.message) || '';
+            stat.textContent = /حمّل|load/i.test(why) ? 'محرّك القراءة مش محمّل — حدّث التطبيق' : 'فشل: ' + (why.slice(0, 26) || 'خطأ');
             stat.classList.add('bad');
           }
         }
@@ -986,9 +1000,10 @@
       row('⏳', 'حد التعب', 'بريك بعد ' + st.profile.energyLimit + ' دقيقة', 'energy') +
       row('⬇️', 'نسخة احتياطية', 'نزّل ملف بكل بياناتك', 'export') +
       row('⬆️', 'استرجاع نسخة', 'من ملف', 'import') +
+      row('🔄', 'تحديث التطبيق', 'لو حاسس إن نسخة قديمة شغالة', 'update') +
       row('ℹ️', 'عن راسخ', 'إزاي بيشتغل', 'about') +
       '</div>';
-    h += '<p class="xs muted" style="text-align:center;margin-top:6px">راسخ v1 · كل حاجة محفوظة على جهازك · شغال بدون نت</p>';
+    h += '<p class="xs muted" style="text-align:center;margin-top:6px">راسخ · بناء ' + (root.App && root.App.BUILD || '') + ' · كل حاجة محفوظة على جهازك · شغال بدون نت</p>';
     h += '</div>';
 
     view(h, (v) => {
@@ -1005,6 +1020,26 @@
   function settingAction(key) {
     const st = S.get();
     if (key.indexOf('go:') === 0) { location.hash = key.slice(3); return; }
+    if (key === 'update') {
+      U.sheet('<h2>تحديث التطبيق</h2><p class="sub">ده بيمسح النسخة المحفوظة ويجيب أحدث نسخة من النت. بياناتك (المواد والبطاقات) مش بتتمسح.</p>' +
+        '<button class="btn primary block" data-x="go">حدّث دلوقتي</button>', { after: (b) => {
+          b.querySelector('[data-x="go"]').onclick = async () => {
+            U.toast('بيحدّث…');
+            try {
+              if (navigator.serviceWorker) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(regs.map((r) => r.unregister()));
+              }
+              if (root.caches) {
+                const keys = await caches.keys();
+                await Promise.all(keys.map((k) => caches.delete(k)));
+              }
+            } catch (e) {}
+            location.reload();
+          };
+        } });
+      return;
+    }
     if (key === 'night') {
       st.profile.nightMode = !st.profile.nightMode; S.save(); U.toast(st.profile.nightMode ? 'وضع الليل شغال' : 'وضع الليل مقفول'); Screens.stats();
     } else if (key === 'tr') {
