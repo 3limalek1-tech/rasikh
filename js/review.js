@@ -277,7 +277,7 @@
     if (!el || !TR) return;
     if (!el.hidden) { el.hidden = true; return; }
     const card = currentCard();
-    const chips = TR.gloss(card.q).filter((g) => g.len === 1 && /[A-Za-z]/.test(g.en))
+    const chips = TR.gloss(card.q).filter((g) => g.len === 1 && g.ar && /[A-Za-z]/.test(g.en))
       .map((g) => '<span class="wchip' + (g.ar ? '' : ' unk') + '"><b dir="ltr">' + U.esc(g.en) + '</b>' + (g.ar ? ' · ' + U.esc(g.ar) : '') + '</span>').join('');
     el.innerHTML = '<span class="kicker">المعنى بالعربي</span><div style="margin-top:4px">' + U.esc(TR.arabicLine(card.q)) + '</div>' +
       (chips ? '<div class="wchips" style="margin-top:8px">' + chips + '</div>' : '');
