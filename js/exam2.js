@@ -58,28 +58,58 @@
     });
   };
 
-  function printPaper(mock, sub) {
-    let html = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + U.esc(sub.name) + ' — امتحان</title>' +
-      '<style>body{font-family:system-ui,sans-serif;padding:22px;color:#111;line-height:1.7;max-width:760px;margin:auto}' +
-      'h1{font-size:20px;margin:0 0 2px}.meta{font-size:12px;color:#666;margin-bottom:14px}' +
-      '.q{margin:0 0 14px;page-break-inside:avoid}.q b{font-size:13.5px}.o{font-size:13px;margin:2px 0 0 0;padding-right:18px}' +
-      '.sheet{page-break-before:always}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;font-size:12px}' +
-      '.cell{border:1px solid #999;border-radius:6px;padding:5px;text-align:center}' +
-      '@media print{body{padding:8px}}</style></head><body>' +
-      '<h1>امتحان — ' + U.esc(sub.name) + '</h1>' +
-      '<div class="meta">' + mock.items.length + ' سؤال · ' + U.arDate(Date.now(), true) + ' · من راسخ</div>';
+  function paperHtml(mock, sub) {
+    let h = '<div class="paper" dir="rtl">' +
+      '<div class="paper-head"><h1>امتحان — ' + U.esc(sub.name) + '</h1>' +
+      '<div class="paper-meta">' + mock.items.length + ' سؤال · ' + U.arDate(Date.now(), true) + ' · من راسخ</div>' +
+      '<div class="paper-fields"><span>الاسم:</span><span>المجموعة:</span><span>الزمن: ٤٥ دقيقة</span></div></div>' +
+      '<ol class="paper-qs">';
     mock.items.forEach((it, i) => {
-      html += '<div class="q"><b>' + (i + 1) + '. ' + U.esc(it.stem) + '</b>' +
-        it.options.map((o, j) => '<div class="o">' + 'ABCD'[j] + ') ' + U.esc(o) + '</div>').join('') + '</div>';
+      h += '<li class="paper-q"><div class="stem">' + (i + 1) + '. ' + U.esc(it.stem) + '</div>' +
+        '<ul class="opts">' + it.options.map((o, j) => '<li>' + 'ABCD'[j] + ') ' + U.esc(o) + '</li>').join('') + '</ul>' +
+        '<div class="ansline">الإجابة: <span class="abox"></span></div></li>';
     });
-    html += '<div class="sheet"><h1>ورقة الإجابات</h1><div class="meta">حل على الورق، وبعدها دخّل إجاباتك في التطبيق عشان يصحّح.</div><div class="grid">';
-    mock.items.forEach((it, i) => { html += '<div class="cell">' + (i + 1) + '<br>____</div>'; });
-    html += '</div></div></body></html>';
-    const w = window.open('', '_blank');
-    if (!w) { U.toast('المتصفح منع فتح نافذة الطباعة — اسمح بالنوافذ'); return; }
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => { try { w.print(); } catch (e) {} }, 500);
+    h += '</ol><section class="paper-sheet"><h2>ورقة الإجابات</h2>' +
+      '<div class="paper-meta">حل على الورق، وبعدها دخّل إجاباتك في التطبيق عشان يصحّح.</div>' +
+      '<div class="paper-grid">' + mock.items.map((it, i) => '<div class="cell"><b>' + (i + 1) + '</b>____</div>').join('') + '</div>' +
+      '</section><div class="paper-foot">راسخ · ' + U.esc(sub.name) + '</div></div>';
+    return h;
+  }
+
+  function closePaper() {
+    const root = D.getElementById('printRoot');
+    if (root) { root.hidden = true; root.innerHTML = ''; }
+    D.body.classList.remove('paper-open');
+    D.body.style.overflow = '';
+    D.removeEventListener('keydown', onPaperKey);
+  }
+
+  function onPaperKey(e) { if (e.key === 'Escape') closePaper(); }
+
+  /* ورقة قابلة للطباعة جوه التطبيق: مفيش نوافذ منبثقة (أندرويد بيمنعها كتير)،
+     والزرار «اطبع» بيفتح شاشة الطباعة بلمسة من المستخدم — وده اللي بيشتغل على الموبايل. */
+  function printPaper(mock, sub) {
+    let root = D.getElementById('printRoot');
+    if (!root) {
+      root = D.createElement('div');
+      root.id = 'printRoot';
+      D.body.appendChild(root);
+    }
+    root.innerHTML = '<div class="paper-toolbar">' +
+        '<button class="btn primary" data-act="print">اطبع الورقة</button>' +
+        '<button class="btn ghost" data-act="close">رجوع</button>' +
+        '<span class="grow"></span>' +
+        '<span class="xs" style="opacity:.75">لو مش هتطبع، اختار «حفظ كـ PDF»</span>' +
+      '</div>' + paperHtml(mock, sub);
+    root.hidden = false;
+    D.body.classList.add('paper-open');
+    D.body.style.overflow = 'hidden';
+    root.scrollTop = 0;
+    root.querySelector('[data-act="print"]').onclick = () => {
+      try { window.print(); } catch (e) { U.toast('المتصفح مش راضي يفتح الطباعة — جرّب من قائمة المتصفح ← طباعة'); }
+    };
+    root.querySelector('[data-act="close"]').onclick = closePaper;
+    D.addEventListener('keydown', onPaperKey);
   }
 
   function enter(mockId) {
