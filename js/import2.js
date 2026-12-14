@@ -108,7 +108,18 @@
         /* لازم الملف نفسه مش الفولدر: المحرّك بيدوّر على نسخة SIMD اللي مش موجودة */
         corePath: 'vendor/tesseract-core-lstm.wasm.js',
         langPath: 'vendor/lang',
-        logger: (m) => { if (onStatus && m.status) onStatus(m.status, m.progress); }
+        logger: (m) => {
+          if (!onStatus || !m.status) return;
+          const map = {
+            'loading tesseract core': 'بحمّل محرّك القراءة…',
+            'initializing tesseract': 'بجهّز المحرّك…',
+            'loading language traineddata': 'بحمّل اللغة…',
+            'initializing api': 'بجهّز المحرّك…',
+            'recognizing text': 'بيقرا الصورة…'
+          };
+          const ar = map[m.status];
+          if (ar) onStatus(ar, m.progress);
+        }
       });
       return w;
     })();
