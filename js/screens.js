@@ -451,7 +451,7 @@
       '<div class="hero-top">' +
         U.ring(stt.mastery, 84, 8, '<div><div class="ring-n" style="color:' + s.color + '">' + Math.round(stt.mastery * 100) + '</div><div class="ring-l">إتقان %</div></div>') +
         '<div class="hero-txt"><h2 style="font-size:22px">' + esc(s.emoji + ' ' + s.name) + '</h2>' +
-        '<p>' + cards.length + ' بطاقة · ' + due + ' مستحق' + (s.examAt ? ' · امتحان ' + U.untilText(s.examAt) : '') + '</p></div>' +
+        '<p>' + U.arCount(cards.length, 'بطاقة واحدة', 'بطاقتين', 'بطاقات', 'بطاقة') + ' · ' + due + ' مستحق' + (s.examAt ? ' · امتحان ' + U.untilText(s.examAt) : '') + '</p></div>' +
       '</div>' +
       '<div class="hero-actions">' +
         '<button class="btn primary" data-act="study">' + (due ? 'ذاكر ' + Math.min(due, 60) : 'مراجعة') + '</button>' +

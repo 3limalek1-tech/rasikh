@@ -210,8 +210,19 @@
     return sheet('<h2>' + esc(title) + '</h2>' + (opts && opts.sub ? '<p class="sub">' + esc(opts.sub) + '</p>' : '') + bodyHtml);
   }
 
+
+  /* عدّ عربي سليم: ١ بطاقة، بطاقتين، ٣-١٠ بطاقات، ١١+ بطاقة */
+  function arCount(n, one, two, few, many) {
+    n = Number(n) || 0;
+    if (n === 1) return one;
+    if (n === 2) return two;
+    if (n >= 3 && n <= 10) return n + ' ' + few;
+    return n + ' ' + many;
+  }
+
   root.UI = {
     esc, $, $$, arDate, arDateTime, clock, greeting, untilText, nf, mins, toast, haptic,
-    sheet, closeSheet, ring, sparkline, heatmap, speak, stopSpeak, confetti, icon, openModal, AR_MONTHS, AR_DAYS
-  };
+    sheet, closeSheet, ring, sparkline, heatmap, speak, stopSpeak, confetti, icon, openModal, AR_MONTHS, AR_DAYS,
+    arCount
+};
 })(typeof window !== 'undefined' ? window : globalThis);
