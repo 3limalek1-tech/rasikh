@@ -193,6 +193,14 @@
     save();
     return item;
   }
+  function updateSource(id, patch) {
+    const s = get();
+    const src = s.sources.find((x) => x.id === id);
+    if (!src) return null;
+    Object.assign(src, patch);
+    save();
+    return src;
+  }
   function removeSource(id) {
     const s = get();
     s.sources = s.sources.filter((x) => x.id !== id);
@@ -434,7 +442,7 @@
   root.Store = {
     KEY, uid, get, load, save, flush, onChange, dayKey, startOfDay, addDays, daysBetween,
     PALETTE, addSubject, getSubject, updateSubject, removeSubject, subjectCards,
-    addCard, addCards, getCard, updateCard, removeCard, addSource, removeSource,
+    addCard, addCards, getCard, updateCard, removeCard, addSource, updateSource, removeSource,
     logReview, logMinutes, todayStats, streak, heatSeries, exportJSON, importJSON, reset,
     REASONS, bumpReason, reasonsOf, topReason, markMastered, isMastered,
     addWord, addRace, addExamLog, addVideo, addOcclusion, addPaper, addMock, getMock, updateMock,

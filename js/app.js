@@ -4,7 +4,7 @@
   const D = document;
   const S = root.Store, U = root.UI;
 
-  const BUILD = '12';
+  const BUILD = '13';
 
   const TITLES = {
     today: ['النهاردة', ''],
@@ -91,7 +91,7 @@
       switch (name) {
         case 'subjects': root.Screens.subjects(); break;
         case 'subject': root.Screens.subject(parts[1], parts[2]); break;
-        case 'import': root.Screens.import(parts[1]); break;
+        case 'import': root.Screens.import(parts[1], params); break;
         case 'map': root.Screens.map(); break;
         case 'exam': root.Screens.exam(params); break;
         case 'stats': root.Screens.stats(); break;

@@ -449,7 +449,7 @@
       '</div>';
 
     h += '<div class="seg" id="subTabs">' +
-      [['cards', 'البطاقات'], ['sources', 'المصادر'], ['map', 'الخريطة']].map((x) =>
+      [['cards', 'البطاقات'], ['sources', 'محتوى المادة'], ['map', 'الخريطة']].map((x) =>
         '<button data-t="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>';
 
     if (tab === 'cards') {
@@ -472,9 +472,11 @@
       h += '<button class="btn block soft" data-act="import">' + U.icon('plus', 18) + ' استورد محاضرة أو ملزمة</button>' +
         '<button class="btn block ghost" style="margin-top:8px" data-act="share">' + U.icon('download', 18) + ' شارك المادة مع زميل</button>' +
         '<p class="xs muted" style="margin-top:6px">بتنزّل ملف صغير فيه بطاقات المادة. زميلك يفتح راسخ ويستورد نفس الملف — من غير حساب ولا سيرفر.</p>';
-      if (!srcs.length) h += '<div class="empty"><div class="glyph">📄</div><h3>مفيش مصادر</h3><p>كل محاضرة تضيفها بتتحفظ هنا مع البطاقات اللي طلعت منها.</p></div>';
-      else h += '<div class="list">' + srcs.slice().reverse().map((x) =>
-        '<div class="lrow"><span class="ico">📄</span><span class="t"><b>' + esc(x.title) + '</b><span>' + x.cards + ' بطاقة · ' + U.arDate(x.createdAt) + '</span></span>' +
+      if (!srcs.length) h += '<div class="empty"><div class="glyph">📄</div><h3>مفيش محتوى محفوظ</h3><p>أي محاضرة تحمّلها أو تلصقها بتتحفظ هنا لوحدها — حتى لو مسحت التطبيق من الذاكرة، مش هتحتاج ترفعها تاني.</p></div>';
+      else h += '<p class="xs muted" style="margin-bottom:8px">' + srcs.length + ' محاضرة محفوظة — دوس على أي واحدة تفتحها أو تعيد توليد أسئلتها.</p>' +
+        '<div class="list">' + srcs.slice().reverse().map((x) =>
+        '<div class="lrow" data-src="' + x.id + '"><span class="ico">📄</span><span class="t"><b>' + esc(x.title) + '</b>' +
+        '<span>' + (x.words || Math.round((x.chars || 0) / 5)) + ' كلمة · ' + (x.cards || 0) + ' بطاقة · ' + U.arDate(x.createdAt) + (x.status === 'draft' ? ' · محفوظة' : '') + '</span></span>' +
         '<button class="icon-btn" data-delsrc="' + x.id + '" aria-label="حذف المصدر" style="width:32px;height:32px">' + U.icon('trash', 16) + '</button></div>').join('') + '</div>';
     } else {
       h += termMap(id);
@@ -502,6 +504,10 @@
         setTimeout(() => URL.revokeObjectURL(a.href), 4000);
         U.toast('الملف اتنزل — ابعته لزميلك');
       };
+      v.querySelectorAll('[data-src]').forEach((row) => (row.onclick = (e) => {
+        if (e.target.closest('[data-delsrc]')) return;
+        location.hash = '#/import/' + id + '?src=' + row.dataset.src;
+      }));
       v.querySelectorAll('[data-delsrc]').forEach((b) => (b.onclick = () => {
         const srcId = b.dataset.delsrc;
         const n = S.get().cards.filter((c) => c.sourceId === srcId).length;
@@ -646,13 +652,14 @@
   };
 
   /* ============================ استيراد ============================ */
-  Screens.import = function (subjectId) {
+  Screens.import = function (subjectId, params) {
     const st = S.get();
     const s = S.getSubject(subjectId);
     if (!s) { location.hash = '#/subjects'; return; }
     const fileTexts = [];
     let density = 'normal';
     let extracted = null;
+    let draftId = null;
 
     let h = '<div class="stack">';
     if (!root.Import) {
@@ -700,8 +707,33 @@
       };
       const setStatus = (t) => { const st2 = el('impStatus'); if (st2) st2.textContent = t; };
 
-      ta.oninput = sync;
+      const persist = (titleHint) => {
+        const text = combined();
+        const words = textWords(text);
+        if (words < 5) return null;
+        const title = el('impTitle').value.trim() || titleHint || ('محاضرة ' + U.arDate(Date.now()));
+        const rec = draftId ? S.updateSource(draftId, { text, words, chars: text.length, title }) : null;
+        if (!rec) {
+          const made = S.addSource({ subjectId, title, text, words, chars: text.length, cards: 0, status: 'draft' });
+          draftId = made.id;
+          return made;
+        }
+        return rec;
+      };
+
+      ta.oninput = () => { sync(); clearTimeout(ta._pt); ta._pt = setTimeout(() => persist(), 900); };
       sync();
+
+      if (params && params.src) {
+        const src = S.get().sources.find((x) => x.id === params.src);
+        if (src) {
+          draftId = src.id;
+          ta.value = src.text || '';
+          el('impTitle').value = src.title || '';
+          sync();
+          setStatus('المحاضرة دي محفوظة عندك من ' + U.arDate(src.createdAt) + ' — تقدر تعيد توليد الأسئلة أو تمسحها');
+        }
+      }
 
       el('clearFiles').onclick = () => {
         fileTexts.length = 0;
@@ -745,6 +777,7 @@
               stat.classList.add('bad');
             }
             if (!el('impTitle').value) el('impTitle').value = f.name.replace(/\.[^.]+$/, '');
+            persist(f.name.replace(/\.[^.]+$/, ''));
           } catch (err) {
             clearTimeout(slow);
             console.warn(err);
@@ -803,7 +836,9 @@
         }));
         pv.querySelector('[data-act="save"]').onclick = () => {
           const before = S.get().cards.filter((c) => c.subjectId === subjectId && !c.suspended);
-          const src = S.addSource({ subjectId, title, chars, cards: res.cards.length });
+          const text = combined();
+          let src = draftId ? S.updateSource(draftId, { title, chars, cards: res.cards.length, status: 'ready', text, words: textWords(text) }) : null;
+          if (!src) src = S.addSource({ subjectId, title, chars, cards: res.cards.length, text, words: textWords(text), status: 'ready' });
           res.cards.forEach((c) => S.addCard(Object.assign({ subjectId, sourceId: src.id }, c)));
           U.toast('اتحفظت ' + res.cards.length + ' بطاقة');
           U.haptic([12, 40, 12]);
