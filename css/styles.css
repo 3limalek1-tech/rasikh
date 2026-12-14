@@ -486,3 +486,12 @@ body.running .runner-foot{padding-bottom:calc(16px + var(--safe-b))}
 .ansbtn{width:36px;height:32px;border-radius:9px;font-size:12px;font-weight:800;background:rgba(255,255,255,.05);
   border:1px solid var(--line);color:var(--txt-2)}
 .ansbtn.on{background:rgba(139,92,255,.3);border-color:rgba(139,92,255,.65);color:#fff}
+
+/* ===== سؤال الصبح ===== */
+.morning{border-color:rgba(255,200,97,.34);
+  background:radial-gradient(120% 120% at 100% 0%,rgba(255,200,97,.14),transparent 62%),linear-gradient(160deg,var(--panel),var(--panel-2))}
+.morning .kicker{color:var(--gold)}
+
+/* ===== لو غبت ===== */
+.comeback{border-color:rgba(139,92,255,.34);
+  background:radial-gradient(120% 120% at 0% 0%,rgba(139,92,255,.16),transparent 62%),linear-gradient(160deg,var(--panel),var(--panel-2))}

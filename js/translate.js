@@ -6,7 +6,8 @@
   const T = {};
   const CACHE_KEY = 'rasikh.tr.v1';
 
-  const AR_STOP = new Set(['ال', 'و', 'في', 'من', 'على']);
+  /* كلمات إنجليزية مالهاش معنى لوحدها — بتتشال من السطر عشان الجملة تبقى مقروءة */
+  const SKIP = new Set(['a', 'an', 'the', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'of', 'to', 'in', 'on', 'at', 'by', 'it', 'its', 'that', 'this', 'these', 'those', 'as', 'do', 'does', 'did', 'has', 'have', 'had', 'will', 'would', 'can', 'could', 'should', 'may', 'might', 'must', 's', 't']);
 
   function norm(w) { return String(w || '').toLowerCase().replace(/[^a-z\-']/g, ''); }
 
@@ -45,7 +46,8 @@
   }
 
   function arabicLine(text) {
-    return gloss(text).map((g) => g.ar || g.en).join(' ');
+    const parts = gloss(text).filter((g) => !(g.len === 1 && SKIP.has(norm(g.en))));
+    return parts.map((g) => g.ar || g.en).join(' ').replace(/\s{2,}/g, ' ').trim();
   }
 
   function hasEnglish(text) { return /[A-Za-z]{3,}/.test(String(text || '')); }
@@ -155,7 +157,7 @@
     const render = (text) => {
       const g = gloss(text);
       const line = g.map((x) => x.ar || '<span class="unk">' + U.esc(x.en) + '</span>').join(' ');
-      const chips = g.filter((x) => x.len === 1).map((x) => '<span class="wchip ' + (x.ar ? '' : 'unk') + '"><b dir="ltr">' + U.esc(x.en) + '</b>' + (x.ar ? ' · ' + U.esc(x.ar) : ' · ؟') + '</span>').join('');
+      const chips = g.filter((x) => x.len === 1 && !SKIP.has(norm(x.en))).map((x) => '<span class="wchip ' + (x.ar ? '' : 'unk') + '"><b dir="ltr">' + U.esc(x.en) + '</b>' + (x.ar ? ' · ' + U.esc(x.ar) : ' · ؟') + '</span>').join('');
       return '<div class="card tight"><div class="kicker">المعنى التقريبي</div>' +
         '<div style="margin-top:6px;font-size:15px;line-height:1.9">' + line + '</div>' +
         '<div class="kicker" style="margin-top:12px">كلمة بكلمة</div><div class="wchips">' + chips + '</div></div>';

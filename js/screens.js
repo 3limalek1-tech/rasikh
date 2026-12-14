@@ -37,7 +37,10 @@
     const night = root.Now.nightState().on;
     const energy = S.energyState();
 
+    const morn = isMorning() ? morningCandidate() : null;
     let h = '<div class="stack">';
+    if (morn) h += morningBlock(morn);
+    h += absenceBlock();
     h += '<section class="card hero fadein donow">' +
       '<div class="row between" style="align-items:flex-start">' +
         '<div class="grow">' +
@@ -106,6 +109,13 @@
     h += '</div>';
 
     view(h, (v) => {
+      if (morn) bindMorning(morn);
+      const cb = v.querySelector('[data-act="comeback"]');
+      if (cb) cb.onclick = () => {
+        const pool = S.get().cards.filter((c) => !c.suspended && SR.isDue(c, Date.now()))
+          .sort((a, b) => SR.risk(b, Date.now()) - SR.risk(a, Date.now())).slice(0, 20);
+        if (pool.length) root.Review.start({ cardIds: pool.map((c) => c.id) });
+      };
       const sb = v.querySelector('[data-act="donow"]');
       if (sb) sb.onclick = () => {
         U.haptic();
@@ -172,6 +182,86 @@
       v.querySelector('[data-act="m-again"]').onclick = () => doGrade(1);
       v.querySelector('[data-act="m-ok"]').onclick = () => doGrade(3);
     };
+  }
+
+  /* ============================ سؤال الصبح ============================ */
+  function morningCandidate() {
+    const st = S.get();
+    const now = Date.now();
+    if (st.profile.morningDone === S.dayKey()) return null;
+    const cards = st.cards.filter((c) => !c.suspended);
+    if (!cards.length) return null;
+    const due = cards.filter((c) => SR.isDue(c, now));
+    const pool = due.length ? due : cards.filter((c) => !SR.isNew(c));
+    if (!pool.length) return null;
+    return pool.slice().sort((a, b) => SR.risk(b, now) - SR.risk(a, now))[0];
+  }
+  function isMorning() { const h = new Date().getHours(); return h >= 5 && h < 12; }
+
+  function morningBlock(card) {
+    const sub = S.getSubject(card.subjectId);
+    return '<section class="card morning fadein" id="morningCard">' +
+      '<div class="row between"><span class="kicker">سؤال الصبح</span>' +
+      '<span class="badge">' + esc(sub ? sub.emoji + ' ' + sub.name : '') + '</span></div>' +
+      '<div class="qtext" style="margin-top:10px;font-size:18px">' + qfmt(card.q) + '</div>' +
+      '<div id="mornAns" hidden class="atext" style="margin-top:10px">' + esc(card.a).replace(/\n/g, '<br>') + '</div>' +
+      '<div class="row" style="gap:8px;margin-top:14px" id="mornBtns">' +
+        '<button class="btn primary grow" data-act="morn-reveal">أظهر</button>' +
+        '<button class="btn ghost" data-act="morn-later">بعدين</button>' +
+      '</div>' +
+      '<p class="xs muted" style="margin-top:8px">سؤال واحد بس — ده أكتر حاجة دماغك على وشك تنساها النهاردة.</p>' +
+    '</section>';
+  }
+
+  function bindMorning(card) {
+    const rev = D.querySelector('[data-act="morn-reveal"]');
+    const later = D.querySelector('[data-act="morn-later"]');
+    if (later) later.onclick = () => {
+      S.get().profile.morningDone = S.dayKey();
+      S.save();
+      const el = D.getElementById('morningCard');
+      if (el) el.remove();
+    };
+    if (!rev) return;
+    rev.onclick = () => {
+      D.getElementById('mornAns').hidden = false;
+      D.getElementById('mornBtns').innerHTML = '<button class="btn ghost grow" data-act="morn-no">نسيت</button><button class="btn primary grow" data-act="morn-yes">افتكرتها</button>';
+      const g = (grade) => {
+        SR.schedule(card.srs, grade, Date.now());
+        card.hist = card.hist || { ok: 0, again: 0 };
+        if (grade >= 3) card.hist.ok++; else card.hist.again++;
+        S.logReview(card.id, card.subjectId, grade - 1, 0, { mode: 'morning' });
+        if (SR.mastery(card) > 0.8) S.markMastered(card);
+        S.get().profile.morningDone = S.dayKey();
+        S.save();
+        U.haptic(grade === 1 ? [10, 40, 10] : 12);
+        U.toast(grade >= 3 ? 'صباح الفل 😄' : 'هترجعلك النهاردة');
+        Screens.today();
+      };
+      D.querySelector('[data-act="morn-no"]').onclick = () => g(1);
+      D.querySelector('[data-act="morn-yes"]').onclick = () => g(3);
+    };
+  }
+
+  /* ============================ لو غبت ============================ */
+  function absenceBlock() {
+    const st = S.get();
+    const now = Date.now();
+    const last = st.profile.lastActiveDay;
+    if (!last) return '';
+    const lastTs = new Date(last + 'T12:00:00').getTime();
+    const gap = Math.max(0, S.daysBetween(lastTs, now));
+    if (gap < 2) return '';
+    const cards = st.cards.filter((c) => !c.suspended);
+    const behind = cards.filter((c) => SR.isDue(c, now)).length;
+    if (!behind) return '';
+    const take = Math.min(20, behind);
+    return '<section class="card comeback fadein">' +
+      '<div class="kicker">رجعلي بعد ' + gap + ' أيام</div>' +
+      '<h3 style="font-size:17px;margin-top:4px">مش هنكدّس عليك</h3>' +
+      '<p class="small muted" style="margin-top:5px">عندك ' + behind + ' بطاقة اتأخرت. لو حاولنا نلمّهم كلهم في يوم، هتكره التطبيق. هنبدأ بأهم ' + take + ' النهاردة، والباقي هيتوزّع على الأيام الجاية لوحده.</p>' +
+      '<button class="btn primary block" style="margin-top:12px" data-act="comeback">ابدأ بـ ' + take + ' بس</button>' +
+    '</section>';
   }
 
   /* ============================ أول مرة ============================ */
@@ -613,10 +703,12 @@
           renderPreview(res, title);
         }));
         pv.querySelector('[data-act="save"]').onclick = () => {
+          const before = S.get().cards.filter((c) => c.subjectId === subjectId && !c.suspended);
           const src = S.addSource({ subjectId, title, chars: ta.value.length, cards: res.cards.length });
           res.cards.forEach((c) => S.addCard(Object.assign({ subjectId, sourceId: src.id }, c)));
           U.toast('اتحفظت ' + res.cards.length + ' بطاقة');
           U.haptic([12, 40, 12]);
+          if (before.length) return lectureHook(before);
           location.hash = '#/subject/' + subjectId;
           root.App.route();
         };
@@ -624,6 +716,37 @@
       }
     });
   };
+
+  /* وصلة المحاضرات: قبل الجديد، سؤال من اللي فات */
+  function lectureHook(prevCards) {
+    const now = Date.now();
+    const card = prevCards.slice().sort((a, b) => SR.risk(b, now) - SR.risk(a, now))[0];
+    if (!card) return;
+    const sub = S.getSubject(card.subjectId);
+    U.sheet('<h2>قبل ما نبدأ الجديد</h2><p class="sub">من المحاضرة اللي فاتت — عشان الجديد يتعلّق بالقديم مش يبقى جزيرة لوحده.</p>' +
+      '<div class="card tight"><div class="qmeta" style="margin-bottom:6px"><span class="badge">' + U.esc(sub ? sub.name : '') + '</span>' +
+      (card.heading ? '<span class="badge">' + U.esc(card.heading) + '</span>' : '') + '</div>' +
+      '<div style="font-weight:700;font-size:15px;line-height:1.7">' + U.esc(card.q) + '</div>' +
+      '<div id="hookAns" hidden class="atext" style="margin-top:10px">' + U.esc(card.a).replace(/\n/g, '<br>') + '</div></div>' +
+      '<div class="row" style="gap:8px;margin-top:12px" id="hookBtns"><button class="btn primary grow" data-x="reveal">أظهر</button></div>',
+      { after: (b) => {
+        b.querySelector('[data-x="reveal"]').onclick = () => {
+          b.querySelector('#hookAns').hidden = false;
+          b.querySelector('#hookBtns').innerHTML = '<button class="btn ghost grow" data-x="no">نسيت</button><button class="btn primary grow" data-x="yes">افتكرتها</button>';
+          const done = (g) => {
+            SR.schedule(card.srs, g, Date.now());
+            card.hist = card.hist || { ok: 0, again: 0 };
+            if (g >= 3) card.hist.ok++; else card.hist.again++;
+            S.logReview(card.id, card.subjectId, g - 1, 0, { mode: 'hook' });
+            U.closeSheet();
+            location.hash = '#/subject/' + card.subjectId;
+            root.App.route();
+          };
+          b.querySelector('[data-x="no"]').onclick = () => done(1);
+          b.querySelector('[data-x="yes"]').onclick = () => done(3);
+        };
+      } });
+  }
 
   /* ============================ ليلة الامتحان ============================ */
   Screens.exam = function (params) {
