@@ -4,7 +4,7 @@
   const D = document;
   const S = root.Store, U = root.UI;
 
-  const BUILD = '23';
+  const BUILD = '24';
 
   const TITLES = {
     today: ['النهاردة', ''],
@@ -193,11 +193,12 @@
       e.preventDefault();
       deferred = e;
       if (!S.get().profile.installDismissed && !matchMedia('(display-mode: standalone)').matches) {
-        setTimeout(() => { bar.hidden = false; }, 4000);
+        setTimeout(() => { bar.hidden = false; D.body.classList.add('has-install'); }, 4000);
       }
     });
     D.getElementById('installClose').onclick = () => {
       bar.hidden = true;
+      D.body.classList.remove('has-install');
       S.get().profile.installDismissed = true;
       S.save();
     };
@@ -206,6 +207,7 @@
       deferred.prompt();
       try { await deferred.userChoice; } catch (e) {}
       bar.hidden = true;
+      D.body.classList.remove('has-install');
       deferred = null;
     };
 
