@@ -556,3 +556,10 @@ body.running .runner-foot{padding-bottom:calc(16px + var(--safe-b))}
 .linkbtn{background:none;border:0;padding:0;color:var(--teal);font:inherit;font-size:11.5px;text-decoration:underline;cursor:pointer}
 
 body.has-install{padding-bottom:calc(var(--tab-h) + var(--safe-b) + 96px)}
+
+/* ===== مساحات اللمس: أي حاجة بتتدوس ليها 40 بكسل على الأقل ===== */
+button,.btn,.chip,.lrow,.tab,.ansbtn,.seg button,[role="button"]{min-height:40px}
+.icon-btn{min-width:36px;min-height:36px}
+.linkbtn{min-height:30px;padding:5px 2px;font-size:12px}
+.filerow [data-rmfile]{min-width:34px!important;min-height:34px!important}
+.chip{display:inline-flex;align-items:center}
