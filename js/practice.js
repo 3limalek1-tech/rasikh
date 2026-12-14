@@ -57,7 +57,7 @@
     ]);
 
     h += group('الامتحان الإنجليزي', [
-      { href: '#/phrasing', icon: '🔤', title: 'مدرّب الصيغة', sub: 'NOT · EXCEPT · Most likely', color: '#ff6b8b' },
+      { href: '#/phrasing', icon: '🔤', title: 'مدرّب الصيغة', sub: 'كلمات زي NOT و EXCEPT و Most likely', color: '#ff6b8b' },
       { href: '#/translate', icon: '🌐', title: 'كلمة بكلمة', sub: 'ترجمة أي سؤال إنجليزي', color: '#3ddc97' }
     ]);
 

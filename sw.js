@@ -1,5 +1,5 @@
 /* راسخ — service worker */
-const VERSION = 'rasikh-v32';
+const VERSION = 'rasikh-v33';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/styles.css',

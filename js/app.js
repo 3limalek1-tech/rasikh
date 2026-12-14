@@ -4,7 +4,7 @@
   const D = document;
   const S = root.Store, U = root.UI;
 
-  const BUILD = '32';
+  const BUILD = '33';
 
   const TITLES = {
     today: ['النهاردة', ''],
@@ -22,7 +22,7 @@
     race: ['سباق مع نفسك', '10 أسئلة على الوقت'],
     voice: ['بلا إيدين', 'بيسمعك ويصحّح'],
     reverse: ['بالعكس', 'إجابة وتطلّع السؤال'],
-    phrasing: ['مدرّب الصيغة', 'NOT · EXCEPT · Most likely'],
+    phrasing: ['مدرّب الصيغة', 'كلمات زي NOT و EXCEPT و Most likely'],
     translate: ['كلمة بكلمة', 'السؤال الإنجليزي بلغتك'],
     mock: ['محاكاة امتحان', 'بصيغة دكتورك'],
     paper: ['امتحان على ورق', 'اطبع، حل، وصحّح'],
