@@ -58,10 +58,12 @@
     });
   };
 
+  function nQs(n) { return n <= 10 ? n + ' أسئلة' : n + ' سؤال'; }
+
   function paperHtml(mock, sub) {
     let h = '<div class="paper" dir="rtl">' +
       '<div class="paper-head"><h1>امتحان — ' + U.esc(sub.name) + '</h1>' +
-      '<div class="paper-meta">' + mock.items.length + ' سؤال · ' + U.arDate(Date.now(), true) + ' · من راسخ</div>' +
+      '<div class="paper-meta">' + nQs(mock.items.length) + ' · ' + U.arDate(Date.now(), true) + ' · من راسخ</div>' +
       '<div class="paper-fields"><span>الاسم:</span><span>المجموعة:</span><span>الزمن: ٤٥ دقيقة</span></div></div>' +
       '<ol class="paper-qs">';
     mock.items.forEach((it, i) => {
@@ -99,8 +101,9 @@
         '<button class="btn primary" data-act="print">اطبع الورقة</button>' +
         '<button class="btn ghost" data-act="close">رجوع</button>' +
         '<span class="grow"></span>' +
-        '<span class="xs" style="opacity:.75">لو مش هتطبع، اختار «حفظ كـ PDF»</span>' +
-      '</div>' + paperHtml(mock, sub);
+      '</div>' +
+      '<div class="paper-hint">لو مش هتطبعها، اختار «حفظ كـ PDF» في شاشة الطباعة وهتلاقي الملف في التنزيلات.</div>' +
+      paperHtml(mock, sub);
     root.hidden = false;
     D.body.classList.add('paper-open');
     D.body.style.overflow = 'hidden';
