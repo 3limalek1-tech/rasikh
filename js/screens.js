@@ -427,6 +427,18 @@
       '</div>' +
     '</section>';
 
+    const pred = root.Insight && root.Insight.predict ? root.Insight.predict(id) : null;
+    if (pred && pred.n >= 3) {
+      const okp = pred.score >= pred.target;
+      h += '<section class="card tight">' +
+        '<div class="row between"><span class="kicker">توقع درجتك في الفاينل</span>' +
+        '<span class="badge ' + (okp ? 'ok' : 'due') + '">' + pred.score + '٪</span></div>' +
+        U.sparkline(pred.series.length ? pred.series : [pred.score], { h: 38 }) +
+        '<p class="xs muted" style="margin-top:4px">تقدير من إتقانك (' + Math.round(pred.mastery * 100) + '٪) ودقتك آخر أسبوعين (' + Math.round(pred.acc * 100) + '٪). ' +
+        (okp ? 'فوق هدفك (' + pred.target + '٪) — كمّل بنفس الطريقة.' : 'أقل من هدفك (' + pred.target + '٪) — <a href="#/least/' + id + '" style="color:var(--teal)">شوف أقل حاجة تنجح</a>.') +
+        '</p></section>';
+    }
+
     h += '<div class="quicklinks">' +
       '<a href="#/road/' + id + '"><span>🛣️</span>طريق</a>' +
       '<a href="#/success/' + id + '"><span>🎯</span>النجاح</a>' +
@@ -457,7 +469,9 @@
       }
     } else if (tab === 'sources') {
       const srcs = st.sources.filter((x) => x.subjectId === id);
-      h += '<button class="btn block soft" data-act="import">' + U.icon('plus', 18) + ' استورد محاضرة أو ملزمة</button>';
+      h += '<button class="btn block soft" data-act="import">' + U.icon('plus', 18) + ' استورد محاضرة أو ملزمة</button>' +
+        '<button class="btn block ghost" style="margin-top:8px" data-act="share">' + U.icon('download', 18) + ' شارك المادة مع زميل</button>' +
+        '<p class="xs muted" style="margin-top:6px">بتنزّل ملف صغير فيه بطاقات المادة. زميلك يفتح راسخ ويستورد نفس الملف — من غير حساب ولا سيرفر.</p>';
       if (!srcs.length) h += '<div class="empty"><div class="glyph">📄</div><h3>مفيش مصادر</h3><p>كل محاضرة تضيفها بتتحفظ هنا مع البطاقات اللي طلعت منها.</p></div>';
       else h += '<div class="list">' + srcs.slice().reverse().map((x) =>
         '<div class="lrow"><span class="ico">📄</span><span class="t"><b>' + esc(x.title) + '</b><span>' + x.cards + ' بطاقة · ' + U.arDate(x.createdAt) + '</span></span>' +
@@ -476,6 +490,18 @@
       const st1 = v.querySelector('[data-act="study"]');
       if (st1) st1.onclick = () => root.Review.start({ subjectId: id });
       v.querySelectorAll('[data-act="import"]').forEach((b) => (b.onclick = () => { location.hash = '#/import/' + id; }));
+      const shareBtn = v.querySelector('[data-act="share"]');
+      if (shareBtn) shareBtn.onclick = () => {
+        const data = S.exportSubject(id);
+        if (!data) return;
+        const blob = new Blob([data], { type: 'application/json' });
+        const a = D.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'rasikh-' + (s.name || 'subject').replace(/\s+/g, '-') + '.json';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        U.toast('الملف اتنزل — ابعته لزميلك');
+      };
       v.querySelectorAll('[data-delsrc]').forEach((b) => (b.onclick = () => {
         const srcId = b.dataset.delsrc;
         const n = S.get().cards.filter((c) => c.sourceId === srcId).length;
@@ -984,8 +1010,16 @@
         const rd = new FileReader();
         rd.onload = () => {
           try {
-            S.importJSON(String(rd.result), 'merge');
-            U.toast('اتضافت البيانات');
+            const text = String(rd.result);
+            let parsed = null;
+            try { parsed = JSON.parse(text); } catch (e2) {}
+            if (parsed && parsed.kind === 'subject') {
+              const r = S.importSubject(text);
+              U.toast('اتضافت مادة ' + r.subject.name + ' — ' + r.added + ' بطاقة');
+            } else {
+              S.importJSON(text, 'merge');
+              U.toast('اتضافت البيانات');
+            }
             root.App.route();
           } catch (e) { U.toast('الملف مش صالح'); }
         };
