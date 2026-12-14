@@ -16,7 +16,8 @@
   function qfmt(q) { return esc(q).replace(/⬜⬜|⬜/g, '<span style="color:var(--teal)">⬜⬜</span>'); }
 
   /* تنبيه النسخة الاحتياطية — سطر واحد، بس لما يكون في بيانات تستاهل */
-  function backupBlock(st) {
+  function backupBlock(st, allow) {
+    if (allow === false) return '';
     const live = st.cards.filter((c) => !c.suspended).length;
     if (live < 25) return '';
     const last = Number(st.profile.lastExport || 0);
@@ -30,7 +31,8 @@
       '</div></section>';
   }
 
-  function installCard(st) {
+  function installCard(st, allow) {
+    if (allow === false) return '';
     if (st.profile.installDismissed) return '';
     if (matchMedia('(display-mode: standalone)').matches) return '';
     return '<section class="card tight" style="border-color:rgba(139,92,255,.35);background:rgba(139,92,255,.07)">' +
@@ -105,8 +107,12 @@
       '<span><b>' + streak + '</b> يوم متواصل</span>' +
     '</div>';
 
-    h += installCard(st);
-    h += backupBlock(st);
+    /* بطاقة واحدة تنبيه بس في المرة: التثبيت أولًا، والنسخة الاحتياطية تستنى
+       لحد ما التثبيت يتقفل. ولو الامتحان قرب، مكان التنبيه للامتحان. */
+    const examSoon = !!(nextExam && (nextExam.examAt - now) < 48 * 3600000);
+    const instEligible = !st.profile.installDismissed && !matchMedia('(display-mode: standalone)').matches;
+    h += installCard(st, !examSoon);
+    h += backupBlock(st, !examSoon && !instEligible);
 
     if (nextExam) {
       const hours = Math.max(0, Math.ceil((nextExam.examAt - now) / 3600000));
