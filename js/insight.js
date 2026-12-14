@@ -137,7 +137,7 @@
     const list = st.mastered.slice().sort((a, b) => b.t - a.t);
     let h = '<div class="stack">';
     if (!list.length) {
-      h += '<div class="empty"><div class="glyph">🏛️</div><h3>الأرشيف لسه فاضي</h3><p>أول ما بطاقة توصل ٨٠٪ إتقان، هتتسجل هنا بالتاريخ — عشان ترجعله في يوم وحش وتشوف قد إيه عملت.</p><a class="btn primary" href="#/practice">ابدأ تمرين</a></div></div>';
+      h += '<div class="empty"><div class="glyph">🏛️</div><h3>الأرشيف لسه فاضي</h3><p>أول ما بطاقة توصل 80٪ إتقان، هتتسجل هنا بالتاريخ — عشان ترجعله في يوم وحش وتشوف قد إيه عملت.</p><a class="btn primary" href="#/practice">ابدأ تمرين</a></div></div>';
       return view(h);
     }
     const byDay = {};

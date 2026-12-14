@@ -50,7 +50,7 @@
 
     h += group('التمرين الأساسي', [
       { href: '#/minute', icon: '⏱️', title: 'دقيقة واحدة', sub: 'سؤال واحد وخلاص', color: '#25e0c8' },
-      { href: '#/race', icon: '🏁', title: 'سباق مع نفسك', sub: '١٠ أسئلة على الوقت', color: '#ffc861' },
+      { href: '#/race', icon: '🏁', title: 'سباق مع نفسك', sub: '10 أسئلة على الوقت', color: '#ffc861' },
       { href: '#/voice', icon: '🎧', title: 'بلا إيدين', sub: 'بيسمعك ويصحّح', color: '#8b5cff' },
       { href: '#/reverse', icon: '🔄', title: 'بالعكس', sub: 'إجابة وتطلّع السؤال', color: '#4aa8ff' },
       { href: '#/explain', icon: '🎙️', title: 'اشرحها لنفسك', sub: 'سمّعها وهنقولك فاتك إيه', color: '#c084fc' }
@@ -103,7 +103,7 @@
     const h = '<div class="stack">' +
       '<section class="card" style="text-align:center;padding:16px">' +
         '<div class="row between"><span class="badge">' + esc(sub ? sub.emoji + ' ' + sub.name : 'سؤال') + '</span>' +
-        '<span class="mono" id="mTimer" style="font-family:var(--ff-display);font-weight:900;font-size:26px;color:var(--teal)">٠:٦٠</span></div>' +
+        '<span class="mono" id="mTimer" style="font-family:var(--ff-display);font-weight:900;font-size:26px;color:var(--teal)">0:60</span></div>' +
         '<div class="bar" style="margin:10px 0 16px"><i id="mBar" style="width:100%;transition:width 1s linear"></i></div>' +
         '<div dir="auto" style="font-family:var(--ff-display);font-weight:800;font-size:19px;line-height:1.7">' + esc(card.q).replace(/⬜+/g, '<span style="color:var(--teal)">⬜⬜</span>') + '</div>' +
         '<div id="mAns" hidden class="atext" style="margin-top:14px;text-align:start">' + esc(card.a).replace(/\n/g, '<br>') + '</div>' +
@@ -119,7 +119,7 @@
         left--;
         const t = D.getElementById('mTimer');
         const b = D.getElementById('mBar');
-        if (t) t.textContent = '٠:' + String(Math.max(0, left)).padStart(2, '0');
+        if (t) t.textContent = '0:' + String(Math.max(0, left)).padStart(2, '0');
         if (b) b.style.width = Math.max(0, (left / 60) * 100) + '%';
         if (left <= 0) {
           clearInterval(timer);
@@ -157,15 +157,15 @@
     const now = Date.now();
     const pool = st.cards.filter((c) => !c.suspended);
     if (pool.length < 6) {
-      view('<div class="empty"><div class="glyph">🏁</div><h3>محتاج ٦ بطاقات على الأقل</h3><p>السباق محتاج أسئلة كفاية. ضيف محاضرة الأول.</p><a class="btn primary" href="#/subjects">روح لموادّي</a></div>');
+      view('<div class="empty"><div class="glyph">🏁</div><h3>محتاج 6 بطاقات على الأقل</h3><p>السباق محتاج أسئلة كفاية. ضيف محاضرة الأول.</p><a class="btn primary" href="#/subjects">روح لموادّي</a></div>');
       return;
     }
     const chosen = new Set(params && params.sub ? [params.sub] : []);
     const yesterdayBest = bestRace(1);
     const h = '<div class="stack">' +
       '<section class="card hero"><div class="kicker">سباق</div>' +
-        '<h2 style="font-size:20px;margin-top:3px">١٠ أسئلة — اكسر رقمك</h2>' +
-        '<p class="small muted" style="margin-top:4px">' + (yesterdayBest ? 'أحسن رقم امبارح: ' + yesterdayBest.correct + '/١٠ في ' + Math.round(yesterdayBest.ms / 1000) + ' ثانية' : 'دي أول مرة — هنعمل رقمك الأساسي النهاردة') + '</p>' +
+        '<h2 style="font-size:20px;margin-top:3px">10 أسئلة — اكسر رقمك</h2>' +
+        '<p class="small muted" style="margin-top:4px">' + (yesterdayBest ? 'أحسن رقم امبارح: ' + yesterdayBest.correct + '/10 في ' + Math.round(yesterdayBest.ms / 1000) + ' ثانية' : 'دي أول مرة — هنعمل رقمك الأساسي النهاردة') + '</p>' +
       '</section>' +
       '<section class="card"><div class="field"><span>من مواد (اختياري)</span>' + subjectChips([], false) + '</div>' +
       '<button class="btn primary block" data-act="go">يلا بينا</button></section>' +
@@ -191,7 +191,7 @@
         const hh = '<div class="stack">' +
           '<section class="card" style="padding:14px">' +
             '<div class="row between"><span class="badge">' + (idx + 1) + ' / ' + items.length + '</span>' +
-            '<span class="mono" id="rTime">٠.٠</span></div>' +
+            '<span class="mono" id="rTime">0.0</span></div>' +
             '<div class="bar" style="margin:8px 0 14px"><i style="width:' + Math.round((idx / items.length) * 100) + '%"></i></div>' +
             '<div dir="auto" style="font-family:var(--ff-display);font-weight:800;font-size:18px;line-height:1.7">' + esc(it.card.q).replace(/⬜+/g, '<span style="color:var(--teal)">⬜⬜</span>') + '</div>' +
             '<div class="stack sm" style="margin-top:14px" id="rOpts">' + it.options.map((o, i) =>

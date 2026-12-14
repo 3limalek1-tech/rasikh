@@ -165,7 +165,7 @@
     });
 
     if (sleepMin) {
-      blocks.push({ kind: 'sleep', start: sleepStart, end: sleepEnd, label: 'نوم', note: '٥ ساعات نوم قبل الامتحان — النوم بيثبّت اللي ذاكرته' });
+      blocks.push({ kind: 'sleep', start: sleepStart, end: sleepEnd, label: 'نوم', note: '5 ساعات نوم قبل الامتحان — النوم بيثبّت اللي ذاكرته' });
     }
 
     const covered = blocks.filter((b) => b.kind === 'focus').reduce((a, b) => a + b.cards, 0);
@@ -195,7 +195,7 @@
       w.push('عندك ' + x.dueTotal + ' بطاقة، والوقت يكفي ' + x.covered + '. الخطة بترتبهم بالأضعف الأول، والباقي هيتأجل — ده أذكى من إنك تحاول تلمّ كل حاجة.');
     }
     if (!x.focusBlocks.length) w.push('الوقت ضيق جدًا — الخطة هتكون مراجعة سريعة بس. ذاكر الأضعف واقفل الباقي.');
-    if (x.totalMin > 8 * 60 && !x.sleepMin) w.push('مفيش نوم في الخطة. لو تقدر تنام ولو ٣ ساعات، ده هيحسّن استدعاءك أكتر من ساعة مذاكرة زيادة.');
+    if (x.totalMin > 8 * 60 && !x.sleepMin) w.push('مفيش نوم في الخطة. لو تقدر تنام ولو 3 ساعات، ده هيحسّن استدعاءك أكتر من ساعة مذاكرة زيادة.');
     if (x.pools && x.pools.some((p) => p.mastery < 0.3)) {
       const weak = x.pools.filter((p) => p.mastery < 0.3).map((p) => p.subject.name).join(' و');
       w.push(weak + ' أضعف مادة عندك — خدت وقت أكبر في الخطة.');

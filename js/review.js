@@ -221,7 +221,7 @@
     const now = Date.now();
     const gs = SR.GRADES.map((g) => {
       const d = SR.intervalDays(card.srs, g.g + 1, now);
-      return '<button class="grade ' + g.cls + '" data-g="' + (g.g + 1) + '">' + g.label + '<small>' + (g.g === 0 ? '١٠ دقايق' : SR.label(d)) + '</small></button>';
+      return '<button class="grade ' + g.cls + '" data-g="' + (g.g + 1) + '">' + g.label + '<small>' + (g.g === 0 ? '10 دقايق' : SR.label(d)) + '</small></button>';
     }).join('');
 
     D.getElementById('foot').innerHTML =

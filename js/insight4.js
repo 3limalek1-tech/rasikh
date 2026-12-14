@@ -36,7 +36,7 @@
     let h = '<div class="stack">' +
       '<section class="card hero"><div class="kicker">طريق ' + esc(sub.name) + '</div>' +
         '<h2 style="font-size:20px;margin-top:3px">' + (chapters.length ? pos + ' من ' + chapters.length + ' محطة خلصت' : 'لسه الطريق فاضي') + '</h2>' +
-        '<p class="small muted" style="margin-top:4px">' + (days == null ? 'حدّد تاريخ الامتحان عشان تشوف فاضل كام.' : 'فاضل ' + days + ' يوم للامتحان. كل محطة بتتقفل لما إتقانها يوصل ٧٠٪.') + '</p></section>';
+        '<p class="small muted" style="margin-top:4px">' + (days == null ? 'حدّد تاريخ الامتحان عشان تشوف فاضل كام.' : 'فاضل ' + days + ' يوم للامتحان. كل محطة بتتقفل لما إتقانها يوصل 70٪.') + '</p></section>';
 
     h += '<div class="road">';
     chapters.forEach((c, i) => {
@@ -157,7 +157,7 @@
     const cards = st.cards.filter((c) => c.subjectId === subjectId && !c.suspended);
     if (!cards.length) return null;
     const mastery = cards.reduce((a, c) => a + SR.mastery(c), 0) / cards.length;
-    // آخر ١٤ يوم: دقة الاستدعاء
+    // آخر 14 يوم: دقة الاستدعاء
     const from = Date.now() - 14 * 86400000;
     const rs = st.reviews.filter((r) => r.s === subjectId && r.t >= from);
     const acc = rs.length ? rs.filter((r) => r.g >= 2).length / rs.length : 0.6;
@@ -171,7 +171,7 @@
     const wm = mw / sum;
     const wa = aw / sum;
     const score = Math.round(100 * (wm * mastery + wa * acc));
-    // منحنى: توقع لكل يوم من آخر ١٠ أيام
+    // منحنى: توقع لكل يوم من آخر 10 أيام
     const byDay = {};
     rs.forEach((r) => { const k = S.dayKey(r.t); const d = byDay[k] || (byDay[k] = { p: 0, n: 0 }); d.n++; if (r.g >= 2) d.p++; });
     const days = Object.keys(byDay).sort();

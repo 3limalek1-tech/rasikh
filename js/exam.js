@@ -148,7 +148,7 @@
       v.querySelector('[data-act="go"]').onclick = () => {
         const style = papers[0] ? papers[0].analysis.top : 'true';
         const mock = X.build(sub.id, count, style);
-        if (!mock) { U.toast('محتاج ٤ بطاقات على الأقل في المادة'); return; }
+        if (!mock) { U.toast('محتاج 4 بطاقات على الأقل في المادة'); return; }
         const rec = S.addMock({ subjectId: sub.id, title: (STEM_PATTERNS.find((p) => p.k === style) || {}).label || 'عام', items: mock.items, answers: {}, score: null, startedAt: Date.now() });
         X.run(rec.id);
       };

@@ -36,11 +36,11 @@
     if (ms <= 0) return 'فات';
     const h = Math.floor(ms / 3600000);
     if (h < 1) return 'أقل من ساعة';
-    if (h < 24) return h + ' ساعة';
+    if (h < 24) return arCount(h, 'ساعة واحدة', 'ساعتين', 'ساعات', 'ساعة');
     const d = Math.round(h / 24);
     if (d === 1) return 'بكرة';
-    if (d < 30) return d + ' يوم';
-    return Math.round(d / 30) + ' شهر';
+    if (d < 30) return arCount(d, 'يوم واحد', 'يومين', 'أيام', 'يوم');
+    return arCount(Math.round(d / 30), 'شهر واحد', 'شهرين', 'شهور', 'شهر');
   }
   const nf = (n) => new Intl.NumberFormat('en-US').format(n);
   function mins(m) {
@@ -211,7 +211,7 @@
   }
 
 
-  /* عدّ عربي سليم: ١ بطاقة، بطاقتين، ٣-١٠ بطاقات، ١١+ بطاقة */
+  /* عدّ عربي سليم: 1 بطاقة، بطاقتين، 3-10 بطاقات، 11+ بطاقة */
   function arCount(n, one, two, few, many) {
     n = Number(n) || 0;
     if (n === 1) return one;

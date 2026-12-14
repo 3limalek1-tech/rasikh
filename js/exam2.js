@@ -48,7 +48,7 @@
       v.querySelector('[data-act="make"]').onclick = () => {
         const style = papers[0] ? papers[0].analysis.top : 'true';
         const mock = X.build(sub.id, count, style);
-        if (!mock) { U.toast('محتاج ٤ بطاقات على الأقل'); return; }
+        if (!mock) { U.toast('محتاج 4 بطاقات على الأقل'); return; }
         const rec = S.addMock({ subjectId: sub.id, title: 'ورقة ' + U.arDate(Date.now()), items: mock.items, answers: {}, score: null, mode: 'paper' });
         printPaper(rec, sub);
         X.paper(sub.id);
@@ -64,7 +64,7 @@
     let h = '<div class="paper" dir="rtl">' +
       '<div class="paper-head"><h1>امتحان — ' + U.esc(sub.name) + '</h1>' +
       '<div class="paper-meta">' + nQs(mock.items.length) + ' · ' + U.arDate(Date.now(), true) + ' · من راسخ</div>' +
-      '<div class="paper-fields"><span>الاسم:</span><span>المجموعة:</span><span>الزمن: ٤٥ دقيقة</span></div></div>' +
+      '<div class="paper-fields"><span>الاسم:</span><span>المجموعة:</span><span>الزمن: 45 دقيقة</span></div></div>' +
       '<ol class="paper-qs">';
     mock.items.forEach((it, i) => {
       h += '<li class="paper-q"><div class="stem">' + (i + 1) + '. ' + U.esc(it.stem) + '</div>' +

@@ -93,7 +93,7 @@
         '<h2 style="font-size:22px;margin-top:3px">' + (m.need == null ? 'حدّد وزن الفاينل' : m.need <= 0 ? 'انت عدّيت الرقم!' : m.need > 100 ? 'الرقم ده مستحيل' : 'محتاج ' + Math.round(m.need) + '% في الفاينل') + '</h2>' +
         '<p class="small muted" style="margin-top:4px">' + (m.need == null ? 'اكتب وزن كل جزء ودرجتك فيه.' :
           m.need <= 0 ? 'درجاتك اللي جمعتها كفاية لوحدها. ذاكر عادي وريّح.' :
-          m.need > 100 ? 'بالحساب، محتاج أكتر من ١٠٠٪. يعني محتاج درجات إضافية أو تعويض في جزء تاني — كلم الدكتور.' :
+          m.need > 100 ? 'بالحساب، محتاج أكتر من 100٪. يعني محتاج درجات إضافية أو تعويض في جزء تاني — كلم الدكتور.' :
           'ده اللي لازم تجيبه في الفاينل عشان توصل ' + m.target + '٪. أقل من كده مش نهاية الدنيا، بس ده الرقم.') + '</p>' +
       '</section>';
 
@@ -171,7 +171,7 @@
 
     const ranked = cards.map((c) => ({ c, m: SR.mastery(c), risk: SR.risk(c, now) }))
       .sort((a, b) => (a.m - b.m) || (b.risk - a.risk));
-    // كل بطاقة بتساهم بنفسها في متوسط الإتقان — نحسب كام بطاقة محتاجة توصل ٠٫٧
+    // كل بطاقة بتساهم بنفسها في متوسط الإتقان — نحسب كام بطاقة محتاجة توصل 0٫7
     const need = Math.ceil(cards.length * (target / 100));
     const already = cards.filter((c) => SR.mastery(c) >= knownAt).length;
     const toLearn = Math.max(0, need - already);
@@ -196,9 +196,9 @@
     h += '<section class="card tight" style="border-color:rgba(255,200,97,.3);background:rgba(255,200,97,.05)">' +
       '<div class="row between" style="margin-bottom:4px"><span class="kicker">الافتراضات اللي الحساب ماشي عليها</span>' +
       '<button class="btn sm ghost" data-act="assume">عدّلها</button></div>' +
-      '<div class="xs muted">١. البطاقة اللي إتقانها ' + Math.round(knownAt * 100) + '٪ أو أكتر بحسبها «عارفة».<br>' +
-      '٢. كل بطاقة بتساوي نفس الجزء من المنهج، والدرجة بتقرب من نسبة اللي عارفه.<br>' +
-      '٣. النجاح عند ' + target + '٪ من المنهج، والبطاقة بتاخد ' + (Number(assume.mins) || 1.4) + ' دقيقة تقريبًا.</div></section>';
+      '<div class="xs muted">1. البطاقة اللي إتقانها ' + Math.round(knownAt * 100) + '٪ أو أكتر بحسبها «عارفة».<br>' +
+      '2. كل بطاقة بتساوي نفس الجزء من المنهج، والدرجة بتقرب من نسبة اللي عارفه.<br>' +
+      '3. النجاح عند ' + target + '٪ من المنهج، والبطاقة بتاخد ' + (Number(assume.mins) || 1.4) + ' دقيقة تقريبًا.</div></section>';
     h += '<div class="chips">' + st.subjects.map((x) => '<button class="chip ' + (x.id === sub.id ? 'on' : '') + '" data-sub="' + x.id + '">' + esc(x.emoji + ' ' + x.name) + '</button>').join('') + '</div>';
     h += '</div>';
 

@@ -74,7 +74,7 @@
 
     const dayStats = {};
     let realPass = 0, realN = 0;
-    const buckets = { 'أقل من يوم': [0, 0], '١-٣ أيام': [0, 0], '٤-٧ أيام': [0, 0], '٨-١٤ يوم': [0, 0], 'أكتر من ١٤': [0, 0] };
+    const buckets = { 'أقل من يوم': [0, 0], '1-3 أيام': [0, 0], '4-7 أيام': [0, 0], '8-14 يوم': [0, 0], 'أكتر من 14': [0, 0] };
 
     Object.keys(byCard).forEach((cid) => {
       const rs = byCard[cid];
@@ -83,7 +83,7 @@
         if (gap < 0.5) continue;
         const pass = rs[i].g >= 2;
         realPass += pass ? 1 : 0; realN++;
-        const key = gap < 1 ? 'أقل من يوم' : gap < 4 ? '١-٣ أيام' : gap < 8 ? '٤-٧ أيام' : gap < 15 ? '٨-١٤ يوم' : 'أكتر من ١٤';
+        const key = gap < 1 ? 'أقل من يوم' : gap < 4 ? '1-3 أيام' : gap < 8 ? '4-7 أيام' : gap < 15 ? '8-14 يوم' : 'أكتر من 14';
         buckets[key][0] += pass ? 1 : 0; buckets[key][1]++;
         const dk = S.dayKey(rs[i].t);
         const d = dayStats[dk] || (dayStats[dk] = { pass: 0, n: 0 });

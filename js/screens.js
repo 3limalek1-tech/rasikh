@@ -97,11 +97,14 @@
 
     if (nextExam) {
       const hours = Math.max(0, Math.ceil((nextExam.examAt - now) / 3600000));
+      const daysLeft = Math.floor(hours / 24);
+      const bigN = hours >= 48 ? daysLeft : hours;
+      const bigL = hours >= 48 ? 'يوم' : 'ساعة';
       h += '<section class="card" style="border-color:' + nextExam.color + '44;background:radial-gradient(120% 120% at 0% 0%,' + nextExam.color + '22,transparent 60%),linear-gradient(160deg,var(--panel),var(--panel-2))">' +
         '<div class="row between">' +
           '<div><div class="kicker">أقرب امتحان</div><h3 style="font-size:17px;margin-top:2px">' + esc(nextExam.emoji + ' ' + nextExam.name) + '</h3>' +
           '<p class="small muted" style="margin-top:3px">' + U.arDateTime(nextExam.examAt) + ' · فاضل ' + U.untilText(nextExam.examAt) + '</p></div>' +
-          '<div style="text-align:center"><div class="mono" style="font-family:var(--ff-display);font-weight:900;font-size:26px;color:' + nextExam.color + '">' + hours + '</div><div class="xs muted">ساعة</div></div>' +
+          '<div style="text-align:center"><div class="mono" style="font-family:var(--ff-display);font-weight:900;font-size:26px;color:' + nextExam.color + '">' + bigN + '</div><div class="xs muted">' + bigL + '</div></div>' +
         '</div>' +
         '<button class="btn soft block" style="margin-top:12px" data-act="plan" data-sub="' + nextExam.id + '">' + U.icon('moon', 18) + ' خطة ليلة الامتحان</button>' +
       '</section>';
@@ -126,7 +129,7 @@
           '<div style="flex:0 0 auto">' + U.ring(stt.mastery, 44, 5, '') + '</div>' +
           '<div class="grow" style="min-width:0"><div class="row between"><b style="font-size:14px">' + esc(s.name) + '</b><span class="badge ' + rl.cls + '">' + rl.t + '</span></div>' +
           '<div style="margin-top:4px">' + U.sparkline(curve, { h: 26 }) + '</div>' +
-          '<div class="xs muted" style="margin-top:2px">متوقع تفتكر ' + Math.round(curve[curve.length - 1] * 100) + '% بعد ٦ أيام · ' + stt.due + ' مستحق</div></div>' +
+          '<div class="xs muted" style="margin-top:2px">متوقع تفتكر ' + Math.round(curve[curve.length - 1] * 100) + '% بعد 6 أيام · ' + stt.due + ' مستحق</div></div>' +
         '</a>';
       });
       h += '</div>';
@@ -317,11 +320,11 @@
         '<div class="hero-title" style="margin-top:6px">ذاكر <span class="hl">بالاستدعاء</span><br>مش بإعادة القراءة</div>' +
         '<p class="muted" style="margin-top:10px;font-size:14px;line-height:1.8">أغلب الناس بتذاكر بإعادة القراءة — أضعف طريقة. راسخ بيحوّل محاضرتك لأسئلة، ويقولك كل يوم تذاكر إيه بالظبط قبل ما تنساه.</p>' +
       '</div>' +
-      '<div class="card fadein d1"><div class="card-h"><h3>١ · اختار موادك</h3></div>' +
+      '<div class="card fadein d1"><div class="card-h"><h3>1 · اختار موادك</h3></div>' +
         '<div class="chips" id="seedChips">' + SEED_SUBJECTS.map((s, i) => '<button class="chip" data-i="' + i + '">' + s[1] + ' ' + esc(s[0]) + '</button>').join('') + '</div>' +
         '<div class="row" style="gap:8px;margin-top:10px"><input class="input grow" id="newSub" placeholder="أو اكتب اسم مادة تانية"><button class="btn sm" data-act="addSub">إضافة</button></div>' +
       '</div>' +
-      '<div class="card fadein d2"><div class="card-h"><h3>٢ · إيه اللي جوه التطبيق</h3></div>' +
+      '<div class="card fadein d2"><div class="card-h"><h3>2 · إيه اللي جوه التطبيق</h3></div>' +
         '<div class="stack sm small">' +
           '<div class="row"><span style="font-size:17px">🧠</span><span class="grow">استدعاء مش قراءة — التطبيق يسألك، انت تجاوب.</span></div>' +
           '<div class="row"><span style="font-size:17px">⏳</span><span class="grow">جدولة ذكية: كل بطاقة ترجعلك قبل ما تنساها بالظبط.</span></div>' +
@@ -864,7 +867,7 @@
         '<div class="xs muted" style="margin-top:4px">محرّك قراءة PDF/Word مش محمّل. روح «تقدّمي» → «تحديث التطبيق».</div></div>';
     }
     h += '<section class="card"><div class="card-h"><h3>استورد محتوى — ' + esc(s.name) + '</h3></div>' +
-      '<label class="field"><span>عنوان المحاضرة</span><input class="input" id="impTitle" value="' + esc(st.title) + '" placeholder="مثال: المحاضرة ٥ — التنظيم"></label>' +
+      '<label class="field"><span>عنوان المحاضرة</span><input class="input" id="impTitle" value="' + esc(st.title) + '" placeholder="مثال: المحاضرة 5 — التنظيم"></label>' +
       '<div class="row between" style="gap:8px;margin-bottom:6px">' +
         '<label class="btn sm ghost" style="cursor:pointer">' + U.icon('upload', 16) + ' اختار ملف أو أكتر' +
           '<input type="file" id="impFile" multiple accept=".txt,.md,.csv,.pdf,.docx,image/*,text/plain,application/pdf" hidden></label>' +
@@ -979,7 +982,7 @@
         const text = impCombined(st);
         const wc = impWords(text);
         if (wc === 0) { U.toast('لسه مفيش محتوى — اختار ملف من فوق أو الصق المحاضرة الأول'); return; }
-        if (wc < 40) { U.toast('النص ' + wc + ' كلمة بس — محتاج ٤٠ كلمة على الأقل'); return; }
+        if (wc < 40) { U.toast('النص ' + wc + ' كلمة بس — محتاج 40 كلمة على الأقل'); return; }
         const res = E.run(text, { density: st.density });
         if (!res.cards.length) { U.toast('مفيش أسئلة اتطلعت — جرّب نص أوضح أو كثافة أعلى'); return; }
         st.extracted = res;
@@ -1052,7 +1055,7 @@
           subs.map((s) => '<button class="chip ' + (chosen.has(s.id) ? 'on' : '') + '" data-s="' + s.id + '">' + esc(s.emoji + ' ' + s.name) + '</button>').join('') +
         '</div></div>' +
         '<label class="field"><span>وقت الامتحان</span><input class="input" id="exAt" type="datetime-local" value="' + fmtLocal(defaultExam || (now + 12 * 3600000)) + '"></label>' +
-        '<div class="row between" style="margin-bottom:12px"><span class="small">احسب ٥ ساعات نوم</span>' +
+        '<div class="row between" style="margin-bottom:12px"><span class="small">احسب 5 ساعات نوم</span>' +
           '<button class="switch on" id="exSleep" role="switch" aria-checked="true"></button></div>' +
         '<button class="btn primary block" data-act="build">اعمل الخطة</button>' +
       '</section>' +
@@ -1152,7 +1155,7 @@
       '<div class="tile teal"><div class="v">' + mastered + '</div><div class="k">راسخة</div></div>' +
       '<div class="tile violet"><div class="v">' + st.subjects.length + '</div><div class="k">مادة</div></div>' +
     '</div>';
-    h += '<div class="section-head"><h2>آخر ١٦ أسبوع</h2></div><section class="card tight">' + U.heatmap(16) + '</section>';
+    h += '<div class="section-head"><h2>آخر 16 أسبوع</h2></div><section class="card tight">' + U.heatmap(16) + '</section>';
 
     if (cards.length) {
       h += '<div class="section-head"><h2>الإتقان لكل مادة</h2></div><section class="card">';
@@ -1166,7 +1169,7 @@
     }
 
     if (weak.length) {
-      h += '<div class="section-head"><h2>أضعف ٥ بطاقات</h2></div><div class="list">' +
+      h += '<div class="section-head"><h2>أضعف 5 بطاقات</h2></div><div class="list">' +
         weak.map((c) => {
           const m = Math.round(SR.mastery(c) * 100);
           return '<button class="lrow" data-card="' + c.id + '"><span class="ico" style="background:rgba(255,107,139,.15);color:#ffb3c1">' + m + '%</span>' +
@@ -1207,7 +1210,7 @@
       row('✨', 'بطاقات جديدة كل يوم', String(st.profile.newPerDay), 'newpd') +
       row('🔊', 'قراءة الأسئلة بصوت', st.profile.tts ? 'مفعّلة' : 'مقفولة', 'tts') +
       row('📳', 'اهتزاز', st.profile.haptics ? 'مفعّل' : 'مقفول', 'haptics') +
-      row('🌙', 'وضع الليل', st.profile.nightMode ? 'مراجعة بس بعد ١ ص' : 'مقفول', 'night') +
+      row('🌙', 'وضع الليل', st.profile.nightMode ? 'مراجعة بس بعد 1 ص' : 'مقفول', 'night') +
       row('🌐', 'ترجمة الأسئلة', st.profile.translate ? 'عربي تحت كل سؤال إنجليزي' : 'مقفولة', 'tr') +
       row('⏳', 'حد التعب', 'بريك بعد ' + st.profile.energyLimit + ' دقيقة', 'energy') +
       row('⬇️', 'نسخة احتياطية', 'نزّل ملف بكل بياناتك', 'export') +

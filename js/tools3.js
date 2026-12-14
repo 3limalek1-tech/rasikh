@@ -23,7 +23,7 @@
     const cards = st.cards.filter((c) => c.subjectId === sub.id && !c.suspended);
 
     if (cards.length < 3) {
-      view('<div class="empty"><div class="glyph">🕸️</div><h3>محتاج ٣ بطاقات على الأقل</h3><p>الخريطة بتترسم من المصطلحات اللي في مادتك.</p><a class="btn primary" href="#/import/' + sub.id + '">استورد محتوى</a></div>');
+      view('<div class="empty"><div class="glyph">🕸️</div><h3>محتاج 3 بطاقات على الأقل</h3><p>الخريطة بتترسم من المصطلحات اللي في مادتك.</p><a class="btn primary" href="#/import/' + sub.id + '">استورد محتوى</a></div>');
       return;
     }
 
@@ -122,7 +122,7 @@
         '<p class="small muted" style="margin-top:4px">الخطوط دي مش من كتاب — دي من مادتك انت: مصطلحات بتظهر مع بعض في نفس البطاقة أو نفس المحاضرة. دوس على أي دايرة تذاكرها.</p></section>' +
       '<section class="card tight" style="padding:8px">' + svg +
         '<div class="map-legend"><span><i style="background:#ff6b8b"></i>ضعيف</span><span><i style="background:#ffc861"></i>متوسط</span><span><i style="background:#8b5cff"></i>كويس</span><span><i style="background:#3ddc97"></i>راسخ</span></div></section>' +
-      '<div class="section-head"><h2>أضعف ٦ مفاهيم</h2></div><div class="list">' +
+      '<div class="section-head"><h2>أضعف 6 مفاهيم</h2></div><div class="list">' +
         nodes.slice().sort((a, b) => a.m - b.m).slice(0, 6).map((n) => '<button class="lrow" data-term="' + esc(n.k) + '">' +
           '<span class="ico" style="background:rgba(255,107,139,.14);color:#ffb3c1">' + Math.round(n.m * 100) + '%</span>' +
           '<span class="t"><b>' + esc(n.k) + '</b><span>' + n.cards.length + ' بطاقة</span></span></button>').join('') + '</div>' +
