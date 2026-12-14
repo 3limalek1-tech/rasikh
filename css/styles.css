@@ -552,3 +552,5 @@ body.running .runner-foot{padding-bottom:calc(16px + var(--safe-b))}
   .appbar,.tabbar,.install-bar,.sheet-root,.toast,#appbar,#tabbar,#installBar,#toast,#sheetRoot{display:none!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+.linkbtn{background:none;border:0;padding:0;color:var(--teal);font:inherit;font-size:11.5px;text-decoration:underline;cursor:pointer}

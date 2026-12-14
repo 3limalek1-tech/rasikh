@@ -163,7 +163,14 @@
     const acc = rs.length ? rs.filter((r) => r.g >= 2).length / rs.length : 0.6;
     const n = rs.length;
     const conf = Math.min(1, n / 60);
-    const score = Math.round(100 * (0.68 * mastery + 0.32 * acc));
+    const subj = st.subjects.find((x) => x.id === subjectId) || {};
+    const asm = (I.assumeOf ? I.assumeOf(subj) : { mw: 68, aw: 32 });
+    const mw = Number(asm.mw) || 68;
+    const aw = Number(asm.aw) || 32;
+    const sum = mw + aw || 100;
+    const wm = mw / sum;
+    const wa = aw / sum;
+    const score = Math.round(100 * (wm * mastery + wa * acc));
     // منحنى: توقع لكل يوم من آخر ١٠ أيام
     const byDay = {};
     rs.forEach((r) => { const k = S.dayKey(r.t); const d = byDay[k] || (byDay[k] = { p: 0, n: 0 }); d.n++; if (r.g >= 2) d.p++; });
@@ -171,10 +178,10 @@
     const series = days.map((k) => {
       const d = byDay[k];
       const dayAcc = d.p / d.n;
-      return Math.round(100 * (0.68 * mastery + 0.32 * dayAcc));
+      return Math.round(100 * (wm * mastery + wa * dayAcc));
     });
     const target = Number((st.subjects.find((s) => s.id === subjectId) || {}).grade ? st.subjects.find((s) => s.id === subjectId).grade.target : 60) || 60;
-    return { score, conf, series, target, mastery, acc, n };
+    return { score, conf, series, target, mastery, acc, n, wm, wa };
   };
 
   root.Insight = I;

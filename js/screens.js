@@ -434,8 +434,9 @@
         '<div class="row between"><span class="kicker">توقع درجتك في الفاينل</span>' +
         '<span class="badge ' + (okp ? 'ok' : 'due') + '">' + pred.score + '٪</span></div>' +
         U.sparkline(pred.series.length ? pred.series : [pred.score], { h: 38 }) +
-        '<p class="xs muted" style="margin-top:4px">تقدير من إتقانك (' + Math.round(pred.mastery * 100) + '٪) ودقتك آخر أسبوعين (' + Math.round(pred.acc * 100) + '٪). ' +
+        '<p class="xs muted" style="margin-top:4px">الحساب: إتقانك (' + Math.round(pred.mastery * 100) + '٪) × ' + Math.round(pred.wm * 100) + '٪ + دقتك آخر أسبوعين (' + Math.round(pred.acc * 100) + '٪) × ' + Math.round(pred.wa * 100) + '٪. ' +
         (okp ? 'فوق هدفك (' + pred.target + '٪) — كمّل بنفس الطريقة.' : 'أقل من هدفك (' + pred.target + '٪) — <a href="#/least/' + id + '" style="color:var(--teal)">شوف أقل حاجة تنجح</a>.') +
+        ' <button class="linkbtn" data-act="assume">عدّل الافتراضات</button>' +
         '</p></section>';
     }
 
@@ -492,6 +493,9 @@
       const st1 = v.querySelector('[data-act="study"]');
       if (st1) st1.onclick = () => root.Review.start({ subjectId: id });
       v.querySelectorAll('[data-act="import"]').forEach((b) => (b.onclick = () => { location.hash = '#/import/' + id; }));
+      v.querySelectorAll('[data-act="assume"]').forEach((b) => (b.onclick = () => {
+        if (root.Insight && root.Insight.assumeSheet) root.Insight.assumeSheet(id, () => Screens.subject(id, tab));
+      }));
       const shareBtn = v.querySelector('[data-act="share"]');
       if (shareBtn) shareBtn.onclick = () => {
         const data = S.exportSubject(id);
