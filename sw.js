@@ -1,5 +1,5 @@
 /* راسخ — service worker */
-const VERSION = 'rasikh-v36';
+const VERSION = 'rasikh-v37';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/styles.css',
@@ -34,44 +34,30 @@ self.addEventListener('message', (e) => {
   if (e.data === 'skip-waiting') self.skipWaiting();
 });
 
-const NET_FIRST = /\.(?:html|css|js|webmanifest|json)$|\/$/i;
-
+/* ===== استراتيجية الجلب =====
+   الشل كله من الكاش فورًا (بداية سريعة)، والصفحة نفسها بتتحدث في الخلفية.
+   النسخة الجديدة بتوصل عن طريق تغيير رقم VERSION في الملف ده: المتصفح بيلاحظ
+   إن sw.js اتغير، بيثبّت نسخة جديدة، بيمسح الكاش القديم، والتطبيق بيعمل reload
+   مرة واحدة. يعني التحديث مش محتاج نت في كل فتحة. */
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
 
-  if (req.mode === 'navigate' || NET_FIRST.test(url.pathname)) {
-    e.respondWith((async () => {
-      try {
-        const fresh = await fetch(req, { cache: 'no-store' });
-        if (fresh && fresh.ok) {
-          const c = await caches.open(VERSION);
-          c.put(req, fresh.clone());
-          return fresh;
-        }
-        throw new Error('bad status');
-      } catch (err) {
-        const cached = await caches.match(req, { ignoreSearch: true });
-        return cached || (await caches.match('./index.html')) || Response.error();
-      }
-    })());
+  if (req.mode === 'navigate') {
+    const net = fetch(req, { cache: 'no-store' }).then((res) => {
+      if (res && res.ok) caches.open(VERSION).then((c) => c.put('./index.html', res.clone()));
+      return res;
+    }).catch(() => null);
+    e.waitUntil(net.catch(() => {}));
+    e.respondWith((async () => (await caches.match('./index.html', { ignoreSearch: true })) || (await net) || Response.error())());
     return;
   }
 
-  e.respondWith((async () => {
-    const cached = await caches.match(req, { ignoreSearch: true });
-    if (cached) return cached;
-    try {
-      const res = await fetch(req);
-      if (res && res.ok) {
-        const c = await caches.open(VERSION);
-        c.put(req, res.clone());
-      }
-      return res;
-    } catch (err) {
-      return cached || Response.error();
-    }
-  })());
+  const net = fetch(req).then((res) => {
+    if (res && res.ok) caches.open(VERSION).then((c) => c.put(req, res.clone()));
+    return res;
+  }).catch(() => null);
+  e.respondWith((async () => (await caches.match(req, { ignoreSearch: true })) || (await net) || Response.error())());
 });
