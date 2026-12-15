@@ -67,7 +67,6 @@
     const df = new Map();
     perSrc.forEach((p) => {
       p.t.forEach((n, w) => {
-        if (n < 2) return; /* الكلمة لازم تتكرر جوه المحاضرة نفسها */
         const rec = df.get(w) || { w, srcs: [], total: 0 };
         rec.srcs.push(p.s);
         rec.total += n;
@@ -75,7 +74,7 @@
       });
     });
 
-    const hits = Array.from(df.values()).filter((x) => x.srcs.length >= 2)
+    const hits = Array.from(df.values()).filter((x) => x.srcs.length >= 2 && x.total >= 2)
       .sort((a, b) => (b.srcs.length - a.srcs.length) || (b.total - a.total))
       .slice(0, 60);
 
