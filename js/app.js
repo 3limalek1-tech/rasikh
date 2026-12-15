@@ -24,7 +24,7 @@
     });
   }
 
-  const BUILD = '46';
+  const BUILD = '47';
   if (typeof window !== 'undefined') window.__RASIKH_BUILD = BUILD;
 
   const TITLES = {
@@ -60,6 +60,7 @@
     words: ['كلماتي', 'الكلمات اللي وقفت قصادك'],
     repeat: ['المتكرر', 'اللي الدكتور بيعيده'],
     time: ['حاسبة الوقت', 'كام ساعة مذاكرة فاضلة فعلاً'],
+    daily: ['خريطة الطريق', 'جملة واحدة كل يوم'],
     tail: ['اللي قاله في الآخر', 'آخر كل محاضرة'],
     recover: ['استرجاع البيانات', 'اللي محفوظ فعلاً على جهازك'],
     explain: ['اشرحها لنفسك', 'سمّعها بصوتك']
@@ -152,6 +153,7 @@
         case 'words': root.Insight.words(); break;
         case 'repeat': root.Lecture.repeat(parts[1]); break;
         case 'time': root.TimeReal.screen(parts[1]); break;
+        case 'daily': root.Daily.screen(); break;
         case 'tail': root.Lecture.tail(parts[1]); break;
         case 'recover': root.Screens.recover(); break;
         case 'explain': root.Practice.explain(parts[1]); break;
@@ -458,6 +460,7 @@
     if (!vv || !vv.children.length) bootFallback('شاشة فاضية');
     initSwipe();
     setTimeout(checkBuild, 1200);
+    setTimeout(checkBuild, 30000);
     setTimeout(ensureShell, 2500);
 
     // لو في بيانات محفوظة مش مقروءة، بانر ثابت + شاشة استرجاع

@@ -1,5 +1,5 @@
-/* راسخ — service worker (بناء 46) */
-const VERSION = 'rasikh-v46';
+/* راسخ — service worker (بناء 47) */
+const VERSION = 'rasikh-v47';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/styles.css',
@@ -8,7 +8,7 @@ const SHELL = [
   './js/review.js', './js/practice.js', './js/practice2.js', './js/practice3.js', './js/practice4.js',
   './js/import2.js', './js/insight.js', './js/insight2.js', './js/insight3.js', './js/insight4.js',
   './js/exam.js', './js/exam2.js', './js/tools2.js', './js/tools3.js',
-  './js/lecture.js', './js/timereal.js', './js/screens.js', './js/app.js',
+  './js/lecture.js', './js/timereal.js', './js/daily.js', './js/screens.js', './js/app.js',
   './fonts/Cairo-arabic.woff2', './fonts/Cairo-latin.woff2',
   './fonts/ReadexPro-arabic.woff2', './fonts/ReadexPro-latin.woff2',
   './icons/favicon.svg', './icons/icon-192.png', './icons/icon-512.png'

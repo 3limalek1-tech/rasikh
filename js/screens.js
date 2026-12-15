@@ -101,6 +101,7 @@
       (energy.over ? '<div class="nightnote" style="border-color:rgba(255,200,97,.4);color:var(--gold)">⏳ ذاكرت ' + energy.spent + ' دقيقة — خد بريك ' + (st.profile.breakMin || 10) + ' دقايق</div>' : '') +
     '</section>';
 
+    if (root.Daily) h += root.Daily.card();
     h += '<div class="quietline">' +
       '<span><b>' + due + '</b> مستحق</span><span class="dot">·</span>' +
       '<span><b>' + U.mins(today.min) + '</b> مذاكرة النهاردة</span><span class="dot">·</span>' +
@@ -1320,6 +1321,7 @@
       row('📈', 'ثبات المعلومة', 'بتفضل معاك ولا بتتبخر', 'go:#/retention') +
       row('🎯', 'حاسبة النجاح', 'عايز كام في الفاينل', 'go:#/success') +
       row('🪫', 'أقل حاجة تنجح', 'لو الوقت ضاع', 'go:#/least') +
+      row('🗺️', 'خريطة الطريق اليومية', 'جملة واحدة تقولك تعمل إيه النهاردة', 'go:#/daily') +
       row('⏳', 'حاسبة الوقت الحقيقي', 'كام ساعة مذاكرة فاضلة بعد النوم والمواصلات', 'go:#/time') +
       row('🛣️', 'طريق المنهج', 'انت فين وفاضل كام', 'go:#/road') +
       row('🧠', 'ذاكرة الامتحانات', 'الدكتور بيجيب إيه', 'go:#/exams') +
