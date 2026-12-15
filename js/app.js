@@ -24,7 +24,7 @@
     });
   }
 
-  const BUILD = '50';
+  const BUILD = '51';
   if (typeof window !== 'undefined') window.__RASIKH_BUILD = BUILD;
 
   const TITLES = {
@@ -268,6 +268,63 @@
     return body;
   }
 
+  /* ===== سلامة النسخة =====
+     لو التطبيق شغال بكاش فيه index.html من نسخة وملفات JS من نسخة تانية،
+     الشاشة بتفتح ورقم البناء بيبان صح لكن الأجزاء الجديدة مش موجودة.
+     بنفحص وجود كل موديول بعد التشغيل، ولو ناقص بنصلّح النسخة مرة واحدة. */
+  const MODULES = ['Store', 'UI', 'SRS', 'Extract', 'Plan', 'Now', 'Review', 'Practice',
+    'Translate', 'Exam', 'Insight', 'Lecture', 'Screens', 'Tools', 'TimeReal', 'Daily',
+    'Pretest', 'DrDict', 'VoiceNote', 'Blobs', 'Glossary'];
+
+  function missingModules() {
+    return MODULES.filter((m) => !root[m]);
+  }
+
+  async function dropShell() {
+    try {
+      if (navigator.serviceWorker) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+      if (root.caches) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+    } catch (e) {}
+  }
+
+  /* بنرجّع الشل في الكاش قبل الـ reload، عشان مفيش لحظة التطبيق فيها بلا نسخة محفوظة */
+  async function prewarm() {
+    try {
+      if (!navigator.serviceWorker) return;
+      const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+      await navigator.serviceWorker.ready;
+      if (reg.active) reg.active.postMessage('rewarm');
+      for (let i = 0; i < 15; i++) {
+        const ks = root.caches ? await caches.keys() : [];
+        if (ks.length) {
+          const c = await caches.open(ks[0]);
+          if ((await c.keys()).length > 10) return;
+        }
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    } catch (e) {}
+  }
+
+  async function repair(reason) {
+    const key = 'rasikh.repair.' + BUILD;
+    try {
+      if (sessionStorage.getItem(key)) return false;
+      sessionStorage.setItem(key, '1');
+    } catch (e) {}
+    logErr('repair', String(reason || ''), '');
+    try { if (root.__rasikhShowBootError) root.__rasikhShowBootError('بصلّح نسخة التطبيق… استنى ثانية وهيفتح لوحده.'); } catch (e) {}
+    await dropShell();
+    await prewarm();
+    location.replace(location.pathname + '?fresh=' + Date.now() + (location.hash || ''));
+    return true;
+  }
+
   /* ===== تحديث النسخة: بنسأل عن رقم البناء الحقيقي، مش بنستنى كاش =====
      مهم: مبنمسحش الكاش ولا بنلغي السيرفس وركر هنا. المسح الذاتي كان بيسيب
      التطبيق بلحظة من غير نسخة محفوظة، وده اللي بيطلّع شاشة فاضية. التحديث
@@ -290,9 +347,15 @@
     try {
       if (!navigator.serviceWorker) return;
       const reg = await navigator.serviceWorker.getRegistration();
-      if (!reg) return;
+      if (!reg) { repair('no-sw'); return; }
       await reg.update();
       if (reg.waiting) reg.waiting.postMessage('skip-waiting');
+      /* استنى دورة التحديث؛ لو مطلعش سيرفس وركر جديد، يبقى الكاش عالق — نصلّح */
+      for (let i = 0; i < 10; i++) {
+        if (reg.installing || reg.waiting) return;
+        await new Promise((r) => setTimeout(r, 400));
+      }
+      repair('stale-build');
     } catch (e) {}
   }
 
@@ -333,8 +396,8 @@
   const TABS = ['today', 'subjects', 'practice', 'map', 'stats'];
 
   function initSwipe() {
-    if (!('ontouchstart' in window)) return;
     let sx = 0, sy = 0, tracking = false, horizontal = false, decided = false;
+    let raf = 0, dx = 0;
 
     function horizontalScroller(el) {
       let n = el;
@@ -342,8 +405,7 @@
         if (n.nodeType !== 1) break;
         if (n.hasAttribute('data-noswipe')) return true;
         const tag = n.tagName;
-        if (tag === 'CANVAS' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'VIDEO' || tag === 'IFRAME') return true;
-        if (tag === 'SELECT') return true;
+        if (tag === 'CANVAS' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'VIDEO' || tag === 'IFRAME' || tag === 'SELECT') return true;
         let st = null;
         try { st = getComputedStyle(n); } catch (e) { st = null; }
         if (st && (st.overflowX === 'auto' || st.overflowX === 'scroll') && n.scrollWidth > n.clientWidth + 4) return true;
@@ -361,62 +423,78 @@
       return false;
     }
 
+    function paint() {
+      raf = 0;
+      const v = D.getElementById('view');
+      if (!v) return;
+      v.style.transform = 'translate3d(' + dx + 'px,0,0)';
+      v.style.opacity = String(Math.max(0.55, 1 - Math.abs(dx) / 700));
+    }
+
+    function settle(keep) {
+      const v = D.getElementById('view');
+      if (!v) return;
+      v.style.transition = keep ? 'transform .18s cubic-bezier(.2,.8,.2,1), opacity .18s' : 'transform .14s ease-out, opacity .14s';
+      v.style.transform = '';
+      v.style.opacity = '';
+      setTimeout(() => { if (v) { v.style.transition = ''; v.style.willChange = ''; } }, 220);
+    }
+
     D.addEventListener('touchstart', (e) => {
-      tracking = false; horizontal = false; decided = false;
+      tracking = false; horizontal = false; decided = false; dx = 0;
       if (e.touches.length !== 1) return;
       if (TABS.indexOf(parseHash().name) < 0) return;
       if (blocked() || horizontalScroller(e.target)) return;
       tracking = true;
       sx = e.touches[0].clientX;
       sy = e.touches[0].clientY;
+      const v = D.getElementById('view');
+      if (v) v.style.willChange = 'transform';
     }, { passive: true });
 
     D.addEventListener('touchmove', (e) => {
       if (!tracking) return;
-      const dx = e.touches[0].clientX - sx;
-      const dy = e.touches[0].clientY - sy;
-      if (!decided && (Math.abs(dx) > 9 || Math.abs(dy) > 9)) {
+      const ddx = e.touches[0].clientX - sx;
+      const ddy = e.touches[0].clientY - sy;
+      if (!decided && (Math.abs(ddx) > 7 || Math.abs(ddy) > 7)) {
         decided = true;
-        horizontal = Math.abs(dx) > Math.abs(dy) * 1.3;
-        if (!horizontal) { tracking = false; return; }
+        horizontal = Math.abs(ddx) > Math.abs(ddy) * 1.15;
+        if (!horizontal) { tracking = false; settle(false); return; }
       }
       if (!decided || !horizontal) return;
+      /* ١:١ مع الصباع — الصفحة بتمشي مع الحركة، مش بتتأخر عنها */
+      const max = window.innerWidth * 0.42;
+      dx = Math.max(-max, Math.min(max, ddx * 0.92));
       const v = D.getElementById('view');
-      if (!v) return;
-      v.style.transition = 'none';
-      v.style.transform = 'translateX(' + Math.max(-34, Math.min(34, dx / 6)) + 'px)';
-      v.style.opacity = String(1 - Math.min(0.22, Math.abs(dx) / 1000));
+      if (v) v.style.transition = 'none';
+      if (!raf) raf = requestAnimationFrame(paint);
     }, { passive: true });
 
     D.addEventListener('touchend', (e) => {
       if (!tracking) return;
       tracking = false;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
       const t = e.changedTouches[0];
-      const dx = t.clientX - sx;
-      const dy = t.clientY - sy;
+      const ddx = t.clientX - sx;
+      const ddy = t.clientY - sy;
       const v = D.getElementById('view');
-      const back = () => {
-        if (!v) return;
-        v.style.transition = 'transform .16s ease, opacity .16s ease';
-        v.style.transform = '';
-        v.style.opacity = '';
-        setTimeout(() => { if (v) { v.style.transition = ''; } }, 200);
-      };
-      if (!horizontal || Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.2) { back(); return; }
       const i = TABS.indexOf(parseHash().name);
-      if (i < 0) { back(); return; }
-      const next = dx < 0 ? i + 1 : i - 1; /* RTL: سحب لليسار = اللي بعده */
-      if (next < 0 || next >= TABS.length) { back(); return; }
+      if (!horizontal || i < 0 || Math.abs(ddx) < 45 || Math.abs(ddx) < Math.abs(ddy)) { settle(false); return; }
+      const next = ddx < 0 ? i + 1 : i - 1; /* RTL: سحب لليسار = اللي بعده */
+      if (next < 0 || next >= TABS.length) { settle(true); return; }
       if (v) {
-        v.style.transition = 'transform .15s ease, opacity .15s ease';
-        v.style.transform = 'translateX(' + (dx < 0 ? -36 : 36) + 'px)';
-        v.style.opacity = '.4';
+        v.style.transition = 'transform .12s ease-out, opacity .12s ease-out';
+        v.style.transform = 'translate3d(' + (ddx < 0 ? -46 : 46) + 'px,0,0)';
+        v.style.opacity = '.35';
       }
-      setTimeout(() => {
+      const go = () => {
         location.hash = '#/' + TABS[next];
-        if (v) { v.style.transition = ''; v.style.transform = ''; v.style.opacity = ''; }
-      }, 120);
+        if (v) { v.style.transition = ''; v.style.transform = ''; v.style.opacity = ''; v.style.willChange = ''; }
+      };
+      setTimeout(go, 70);
     }, { passive: true });
+
+    D.addEventListener('touchcancel', () => { tracking = false; if (raf) { cancelAnimationFrame(raf); raf = 0; } settle(false); }, { passive: true });
   }
 
   function init() {
@@ -464,6 +542,13 @@
     if (rb) rb.onclick = openReport;
     const vv = D.getElementById('view');
     if (!vv || !vv.children.length) bootFallback('شاشة فاضية');
+
+    /* نسخة ناقصة = كاش مخلوط. بنصلّح بدل ما الأجزاء الجديدة تفضل مختفية */
+    const miss = missingModules();
+    if (miss.length) {
+      logErr('modules', miss.join(','), 'boot');
+      repair('missing:' + miss.slice(0, 3).join(','));
+    }
     initSwipe();
     setTimeout(checkBuild, 1200);
     setTimeout(checkBuild, 30000);
