@@ -5,6 +5,7 @@
   const S = root.Store, U = root.UI;
 
   /* ===== سجل آخر الأخطاء — بيغذي زرار «في مشكلة» ===== */
+  const esc2 = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ERRS = [];
   function logErr(kind, msg, where) {
     try {
@@ -23,7 +24,8 @@
     });
   }
 
-  const BUILD = '42';
+  const BUILD = '43';
+  if (typeof window !== 'undefined') window.__RASIKH_BUILD = BUILD;
 
   const TITLES = {
     today: ['النهاردة', ''],
@@ -256,10 +258,35 @@
     return body;
   }
 
-  /* ===== تحديث النسخة: بنسأل عن رقم البناء الحقيقي، مش بنستنى كاش ===== */
+  /* ===== تحديث النسخة: بنسأل عن رقم البناء الحقيقي، مش بنستنى كاش =====
+     مهم: مبنمسحش الكاش ولا بنلغي السيرفس وركر هنا. المسح الذاتي كان بيسيب
+     التطبيق بلحظة من غير نسخة محفوظة، وده اللي بيطلّع شاشة فاضية. التحديث
+     بيمشي بدورة السيرفس وركر الطبيعية: sw.js بيتغير → نسخة جديدة بتتثبت
+     بكاش كامل → activate بيمسح القديم → الصفحة بتعمل reload مرة واحدة. */
   let buildCheckedAt = 0;
-  /* لو الكاش اتفضّى والسيرفس وركر لسه مسيطر، التطبيق بيقوله يعيد تعبئته —
-     من غير كده كان بيفضل شغال بس من غير نسخة أوفلاين لحد البناء اللي بعده */
+  async function checkBuild() {
+    if (Date.now() - buildCheckedAt < 15000) return;
+    buildCheckedAt = Date.now();
+    let latest = '';
+    try {
+      const res = await fetch('build.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!res || !res.ok) return;
+      const j = await res.json();
+      latest = String((j && j.build) || '');
+    } catch (e) { return; }
+    if (!latest || latest === BUILD) return;
+    const run = D.getElementById('runner');
+    if (run && !run.hidden) return; /* مش بنقطع جلسة مذاكرة */
+    try {
+      if (!navigator.serviceWorker) return;
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) return;
+      await reg.update();
+      if (reg.waiting) reg.waiting.postMessage('skip-waiting');
+    } catch (e) {}
+  }
+
+  /* لو الكاش اتفضّى والسيرفس وركر لسه مسيطر، التطبيق بيقوله يعيد تعبئته */
   async function ensureShell() {
     try {
       if (!navigator.serviceWorker || !navigator.serviceWorker.ready) return;
@@ -270,40 +297,35 @@
     } catch (e) {}
   }
 
-  async function dropShell() {
+  /* شاشة فشل واضحة — التطبيق عمره ما بيسيب شاشة فاضية */
+  function bootFallback(why) {
     try {
-      if (navigator.serviceWorker) {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map((r) => r.unregister()));
-      }
-      if (root.caches) {
-        const keys = await caches.keys();
-        await Promise.all(keys.map((k) => caches.delete(k)));
-      }
-    } catch (e) {}
-  }
-  async function checkBuild() {
-    if (Date.now() - buildCheckedAt < 15000) return;
-    buildCheckedAt = Date.now();
-    try {
-      const res = await fetch('build.json?t=' + Date.now(), { cache: 'no-store' });
-      if (!res || !res.ok) return;
-      const j = await res.json();
-      const latest = String((j && j.build) || '');
-      if (!latest || latest === BUILD) return;
-      const run = D.getElementById('runner');
-      if (run && !run.hidden) return; /* مش بنقطع جلسة مذاكرة */
-      const guard = 'rasikh.upd.' + latest;
-      try {
-        if (sessionStorage.getItem(guard)) return;
-        sessionStorage.setItem(guard, '1');
-      } catch (e) {}
-      await dropShell();
-      location.reload();
+      const bar = D.getElementById('appbar');
+      if (bar) bar.hidden = false;
+      const v = D.getElementById('view');
+      if (!v) return;
+      v.innerHTML = '<div class="empty" style="padding:26px 8px">' +
+        '<div class="glyph">🛠️</div>' +
+        '<h3>التطبيق مش قادر يفتح الشاشة</h3>' +
+        '<p>حصل خطأ وأنا بجهّز الصفحة. بياناتك مش بتتمس — جرّب «حاول تاني»، ولو ما اشتغلتش ابعتلي كود «في مشكلة».</p>' +
+        '<button class="btn primary" id="bootRetry" style="margin-top:6px">حاول تاني</button>' +
+        '<p class="xs muted" style="margin-top:12px">بناء ' + BUILD + (why ? ' · ' + esc2(String(why).slice(0, 90)) : '') + '</p>' +
+        '</div>';
+      const b = D.getElementById('bootRetry');
+      if (b) b.onclick = () => { try { location.hash = '#/today'; route(); } catch (e) { location.reload(); } };
     } catch (e) {}
   }
 
   function init() {
+    try { boot(); } catch (e) {
+      logErr('init', (e && e.message) || e, 'init');
+      const msg = (e && e.message) || String(e);
+      if (root.__rasikhShowBootError) root.__rasikhShowBootError('حصل خطأ وأنا بجهّز الصفحة (' + esc2(String(msg).slice(0, 80)) + '). جرّب «حاول تاني».');
+      else bootFallback(msg);
+    }
+  }
+
+  function boot() {
     S.load();
     /* نخلي المتصفح يحتفظ بالبيانات بدل ما يمسحها لو الجهاز ضاق — ونسجّل النتيجة بصدق */
     (async () => {
@@ -337,6 +359,8 @@
     if (bp) { bp.textContent = 'بناء ' + BUILD; bp.onclick = openReport; }
     const rb = D.getElementById('reportBtn');
     if (rb) rb.onclick = openReport;
+    const vv = D.getElementById('view');
+    if (!vv || !vv.children.length) bootFallback('شاشة فاضية');
     setTimeout(checkBuild, 1200);
     setTimeout(ensureShell, 2500);
 

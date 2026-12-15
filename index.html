@@ -33,7 +33,7 @@
       <button id="reportBtn" class="icon-btn report" aria-label="في مشكلة" title="في مشكلة">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.4a2.8 2.8 0 1 1 3.5 3.3c-.6.2-.9.7-.9 1.3v.5"/><path d="M12 17.5v.1"/></svg>
       </button>
-      <button id="buildPill" class="build-pill" aria-label="رقم البناء">بناء 42</button>
+      <button id="buildPill" class="build-pill" aria-label="رقم البناء">بناء 43</button>
       <button id="streakPill" class="pill" aria-label="أيام متواصلة">
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2c1.5 4 5 5.5 5 9.5A5 5 0 0 1 7 11.5C7 9 8.2 7.6 9.3 6.2 10 5.3 10.6 4.4 11 3c.3.9.6 1.6 1 2.2" fill="currentColor"/></svg>
         <span id="streakNum">0</span>
@@ -42,7 +42,7 @@
   </div>
 </header>
 
-<main id="view" class="view" tabindex="-1"></main>
+<main id="view" class="view" tabindex="-1"><noscript><div class="empty" style="padding:26px 8px"><div class="glyph">🛠️</div><h3>لازم تشغّل الجافاسكريبت</h3><p>راسخ كله بيشتغل على جهازك بالجافاسكريبت. شغّله من إعدادات المتصفح وافتح الصفحة تاني — بياناتك محفوظة زي ما هي.</p></div></noscript></main>
 
 <nav id="tabbar" class="tabbar" aria-label="التنقل">
   <a href="#/today" class="tab" data-tab="today">
@@ -85,6 +85,49 @@
   </button>
 </div>
 
+<script>
+/* شبكة أمان: لو أي سكربت فشل في التحميل أو الواجهة وقعت في أول لحظة،
+   الصفحة عمرها ما تفضل فاضية — بيظهر كلام واضح وزرار «حاول تاني». */
+(function () {
+  function hardReset() {
+    var done = false;
+    function go() { if (done) return; done = true; location.replace(location.pathname + '?fresh=' + Date.now() + (location.hash || '')); }
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        navigator.serviceWorker.getRegistrations().then(function (rs) {
+          return Promise.all(rs.map(function (r) { return r.unregister(); }));
+        }).then(function () {
+          if (window.caches && caches.keys) {
+            return caches.keys().then(function (ks) {
+              return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+            });
+          }
+        }).then(go, go);
+      } else { go(); }
+    } catch (e) { go(); }
+    setTimeout(go, 2500);
+  }
+  window.__rasikhShowBootError = function (msg) {
+    var bar = document.getElementById('appbar');
+    if (bar) bar.hidden = false;
+    var v = document.getElementById('view');
+    if (!v) return;
+    v.innerHTML = '<div class="empty" style="padding:26px 8px">' +
+      '<div class="glyph">🛠️</div>' +
+      '<h3>التطبيق مش قادر يفتح</h3>' +
+      '<p>' + (msg || 'حصل خطأ وأنا بفتح الشاشة. دوس «حاول تاني».') + '</p>' +
+      '<button class="btn primary" id="bootRetry" style="margin-top:6px">حاول تاني</button>' +
+      '<p class="xs muted" style="margin-top:12px">بناء ' + (window.__RASIKH_BUILD || '؟') + '</p></div>';
+    var b = document.getElementById('bootRetry');
+    if (b) b.onclick = hardReset;
+  };
+  setTimeout(function () {
+    var v = document.getElementById('view');
+    if (window.App && v && v.children.length) return;
+    window.__rasikhShowBootError('حصل خطأ وأنا بفتح الشاشة — الكود اللي بيفتح التطبيق ما اشتغلش. دوس «حاول تاني»: بيمسح النسخة المحفوظة ويجيب نسخة جديدة، وبياناتك مش بتتمس.');
+  }, 4500);
+})();
+</script>
 <script src="js/store.js"></script>
 <script src="js/srs.js"></script>
 <script src="js/extract.js"></script>
