@@ -4,7 +4,7 @@
   const D = document;
   const S = root.Store, U = root.UI;
 
-  const BUILD = '34';
+  const BUILD = '35';
 
   const TITLES = {
     today: ['النهاردة', ''],
@@ -121,6 +121,7 @@
         case 'explain': root.Practice.explain(parts[1]); break;
         default: root.Screens.today();
       }
+      if (root.Tools && root.Tools.YT) root.Tools.YT.autoFor(name);
     } catch (e) {
       console.error(e);
       D.getElementById('view').innerHTML = '<div class="empty"><div class="glyph">😵</div><h3>حصلت مشكلة</h3><p>' + U.esc(e.message) + '</p><a class="btn primary" href="#/today">رجوع</a></div>';

@@ -242,6 +242,89 @@
   }
   T.ytId = ytId;
 
+  /* ===== مشغّل ثابت =====
+     الإطار بيتعمل مرة واحدة، وبيفضل في نفس المكان في الصفحة طول الوقت.
+     التصغير والتكبير بيتغيروا بالـ CSS بس — مفيش نقل للإطار ولا إعادة إنشاء،
+     وده اللي بيخلي الفيديو يكمّل وهو شغال وانت بتتنقل. */
+  const YT = (function () {
+    let host = null;
+    let frame = null;
+    let currentId = null;
+    let mini = false;
+    let closedByUser = false;
+    let lastTime = 0;
+
+    function ensure() {
+      if (host) return host;
+      host = D.createElement('div');
+      host.id = 'ytHost';
+      host.className = 'yt-host full';
+      host.hidden = true;
+      host.innerHTML =
+        '<div class="yt-bar">' +
+          '<span class="yt-title" id="ytTitle">محاضرة</span>' +
+          '<span class="grow"></span>' +
+          '<button class="icon-btn" data-yt="size" aria-label="تكبير أو تصغير">⤢</button>' +
+          '<button class="icon-btn" data-yt="close" aria-label="قفل الفيديو">✕</button>' +
+        '</div>' +
+        '<div class="yt-frame-wrap">' +
+          '<iframe id="ytFrame" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen frameborder="0"></iframe>' +
+          '<button class="yt-tap" data-yt="expand" aria-label="كبّر الفيديو"></button>' +
+        '</div>';
+      D.body.appendChild(host);
+      frame = host.querySelector('#ytFrame');
+      host.querySelector('[data-yt="size"]').onclick = () => setMini(!mini);
+      host.querySelector('[data-yt="expand"]').onclick = () => setMini(false);
+      host.querySelector('[data-yt="close"]').onclick = () => { closedByUser = true; close(); };
+      window.addEventListener('message', (e) => {
+        if (!/youtube/.test(e.origin || '')) return;
+        try {
+          const d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+          if (d && d.info && typeof d.info.currentTime === 'number') lastTime = d.info.currentTime;
+        } catch (err) {}
+      });
+      return host;
+    }
+
+    function post(msg) {
+      try { if (frame && frame.contentWindow) frame.contentWindow.postMessage(JSON.stringify(msg), '*'); } catch (e) {}
+    }
+
+    function setMini(on) {
+      mini = !!on;
+      if (!host) return;
+      host.classList.toggle('mini', mini);
+      host.classList.toggle('full', !mini);
+    }
+
+    function open(id, title, opts) {
+      ensure();
+      if (id && id !== currentId) {
+        currentId = id;
+        lastTime = 0;
+        closedByUser = false;
+        frame.src = 'https://www.youtube.com/embed/' + id + '?enablejsapi=1&playsinline=1&rel=0';
+      }
+      host.querySelector('#ytTitle').textContent = title || 'محاضرة';
+      host.hidden = false;
+      setMini(!!(opts && opts.mini));
+      setTimeout(() => { post({ event: 'listening', id: 1, channel: 'widget' }); post({ event: 'command', func: 'playVideo', args: [] }); }, 1200);
+    }
+
+    function close() { if (host) host.hidden = true; }
+    function isOpen() { return !!(host && !host.hidden); }
+    function isMini() { return mini; }
+    function id() { return currentId; }
+    function time() { return lastTime; }
+    function autoFor(routeName) {
+      if (!isOpen()) return;
+      if (routeName !== 'video' && !mini) setMini(true);
+    }
+
+    return { open, close, setMini, isOpen, isMini, id, time, post, autoFor };
+  })();
+  T.YT = YT;
+
   T.video = function (params) {
     const st = S.get();
     if (!st.subjects.length) {
@@ -260,8 +343,10 @@
     if (current) {
       const notes = (current.notes || []).slice().sort((a, b) => a.t - b.t);
       h += '<section class="card" style="padding:10px">' +
-        '<div class="ytwrap"><iframe id="ytFrame" src="https://www.youtube.com/embed/' + esc(current.videoId) + '?enablejsapi=1&playsinline=1" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>' +
-        '<div class="row between" style="margin-top:10px"><b class="small">' + esc(current.title) + '</b>' +
+        '<div class="row between" style="margin-bottom:8px"><b class="small">' + esc(current.title) + '</b>' +
+        '<button class="btn sm soft" data-act="showvid">' + (YT.isOpen() && YT.id() === current.videoId ? 'الفيديو شغال — كبّره' : 'شغّل الفيديو') + '</button></div>' +
+        '<div class="row between" style="margin-top:2px">' +
+        '<span class="xs muted">' + (YT.isOpen() ? 'بيشتغل وانت بتتنقل في التطبيق — صغّره يفضل في الركن.' : '') + '</span>' +
         '<button class="btn sm soft" data-act="note">+ ملاحظة عند الثانية دي</button></div>' +
         '<div id="notesList" style="margin-top:10px">' + (notes.length ? notes.map((n) =>
           '<div class="note-row" data-t="' + n.t + '"><span class="ts">' + fmtTs(n.t) + '</span><span class="grow">' + esc(n.text) + '</span>' +
@@ -285,20 +370,17 @@
         location.hash = '#/video?id=' + rec.id;
       };
       v.querySelectorAll('[data-vid]').forEach((b) => (b.onclick = () => { location.hash = '#/video?id=' + b.dataset.vid; }));
-      const frame = D.getElementById('ytFrame');
-      if (!frame || !current) return;
-      let now = 0;
-      const post = (msg) => { try { frame.contentWindow.postMessage(JSON.stringify(msg), '*'); } catch (e) {} };
-      window.addEventListener('message', (e) => {
-        if (!/youtube/.test(e.origin)) return;
-        try {
-          const d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
-          if (d && d.info && typeof d.info.currentTime === 'number') now = d.info.currentTime;
-        } catch (err) {}
-      });
-      setTimeout(() => { post({ event: 'listening', id: 1, channel: 'widget' }); post({ event: 'command', func: 'playVideo', args: [] }); }, 1200);
+      if (!current) return;
+      const post = YT.post;
+      const sv = v.querySelector('[data-act="showvid"]');
+      if (sv) sv.onclick = () => {
+        if (YT.isOpen() && YT.id() === current.videoId) YT.setMini(false);
+        else YT.open(current.videoId, current.title, { mini: false });
+      };
+      /* الفيديو بيبدأ لوحده أول ما تفتح المحاضرة، ولو كان شغال بيفضل زي ما هو */
+      if (!YT.isOpen() || YT.id() !== current.videoId) YT.open(current.videoId, current.title, { mini: false });
       v.querySelector('[data-act="note"]').onclick = () => {
-        const t = Math.max(0, Math.floor(now));
+        const t = Math.max(0, Math.floor(YT.time()));
         U.sheet('<h2>ملاحظة عند ' + fmtTs(t) + '</h2><p class="sub">هتتربط بالثانية دي، ودوس عليها ترجعلك لنفس اللحظة.</p>' +
           '<textarea class="input" id="noteText" style="min-height:80px" placeholder="اكتب اللي قاله…"></textarea>' +
           '<button class="btn primary block" style="margin-top:10px" data-x="save">احفظ</button>', { after: (b) => {
