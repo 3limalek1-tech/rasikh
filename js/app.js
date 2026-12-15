@@ -24,7 +24,7 @@
     });
   }
 
-  const BUILD = '44';
+  const BUILD = '45';
   if (typeof window !== 'undefined') window.__RASIKH_BUILD = BUILD;
 
   const TITLES = {
@@ -59,6 +59,7 @@
     exams: ['ذاكرة الامتحانات', 'الدكتور بيجيب إيه'],
     words: ['كلماتي', 'الكلمات اللي وقفت قصادك'],
     repeat: ['المتكرر', 'اللي الدكتور بيعيده'],
+    time: ['الوقت الحقيقي', 'كام ساعة مذاكرة فاضلة فعلاً'],
     tail: ['اللي قاله في الآخر', 'آخر كل محاضرة'],
     recover: ['استرجاع البيانات', 'اللي محفوظ فعلاً على جهازك'],
     explain: ['اشرحها لنفسك', 'سمّعها بصوتك']
@@ -150,6 +151,7 @@
         case 'exams': root.Insight.examMemory(parts[1]); break;
         case 'words': root.Insight.words(); break;
         case 'repeat': root.Lecture.repeat(parts[1]); break;
+        case 'time': root.TimeReal.screen(parts[1]); break;
         case 'tail': root.Lecture.tail(parts[1]); break;
         case 'recover': root.Screens.recover(); break;
         case 'explain': root.Practice.explain(parts[1]); break;
