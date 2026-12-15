@@ -406,6 +406,77 @@
     });
   };
 
+  /* ============================ استرجاع ============================ */
+  Screens.recover = function () {
+    const info = S.status ? S.status() : { status: 'new' };
+    const st = S.get();
+    const now = { subjects: st.subjects.length, cards: st.cards.length, reviews: st.reviews.length };
+
+    let h = '<div class="stack">' +
+      '<section class="card hero"><div class="kicker">استرجاع البيانات</div>' +
+        '<h2 style="font-size:20px;margin-top:3px">اللي محفوظ فعلاً على جهازك</h2>' +
+        '<p class="small muted" style="margin-top:4px">الشاشة دي بتقرا التخزين زي ما هو، من غير ما تلمسه. مفيش كتابة هنا.</p></section>';
+
+    h += '<section class="card"><div class="card-h"><h3>الحالة</h3></div>' +
+      '<div class="stack sm">' +
+        '<div class="row between"><span class="small">حالة القراءة</span><b class="small">' +
+          (info.status === 'ok' ? 'اتقرأت تمام' : info.status === 'empty' ? 'مفيش بيانات محفوظة' : info.status === 'error' ? 'في بيانات بس مش مقروءة' : 'لسه') + '</b></div>' +
+        '<div class="row between"><span class="small">مفتاح التخزين</span><b class="small" dir="ltr">' + esc(info.key || '') + '</b></div>' +
+        '<div class="row between"><span class="small">حجم المحفوظ</span><b class="small">' + (info.hasRaw ? Math.round(info.rawSize / 1024) + ' كيلوبايت' : 'مفيش') + '</b></div>' +
+        (info.counts ? '<div class="row between"><span class="small">جوه الملف</span><b class="small">' + info.counts.subjects + ' مادة · ' + info.counts.cards + ' بطاقة · ' + info.counts.reviews + ' مراجعة · ' + info.counts.sources + ' محاضرة</b></div>' : '') +
+        '<div class="row between"><span class="small">اللي التطبيق شايفه دلوقتي</span><b class="small">' + now.subjects + ' مادة · ' + now.cards + ' بطاقة · ' + now.reviews + ' مراجعة</b></div>' +
+        (info.error ? '<div class="xs" style="color:var(--rose)">' + esc(info.error) + '</div>' : '') +
+      '</div>';
+
+    if (info.status === 'error') {
+      h += '<div class="card tight" style="margin-top:10px;border-color:rgba(255,107,139,.4);background:rgba(255,107,139,.08)">' +
+        '<div class="xs">التطبيق مش هيكتب فوق البيانات دي. نزّل الملف الخام الأول واحفظه — ده اللي فيه شغلك، وبعدها نقدر نحاول نصلّحه.</div></div>';
+    }
+
+    h += '<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">' +
+      (info.hasRaw ? '<button class="btn soft grow" data-act="raw">نزّل الملف الخام</button>' : '') +
+      '<button class="btn ghost grow" data-act="import">استرجع من نسخة احتياطية</button>' +
+      '</div></section>';
+
+    if (info.status === 'error') {
+      h += '<section class="card tight"><div class="card-h"><h3>لو الملف الخام سليم</h3></div>' +
+        '<div class="xs muted">لو الملف اللي نزّلته فتح عندك وطلع JSON سليم، ابعتلي أول ٢٠٠ حرف منه وأنا أقولك إيه اللي اتكسر. متعملش «ابدأ من جديد» قبل ما تحفظ الملف ده.</div>' +
+        '<button class="btn danger block sm" style="margin-top:10px" data-act="wipe">ابدأ من جديد (بيمسح الباقي)</button></section>';
+    }
+
+    h += '</div>';
+
+    view(h, (v) => {
+      const raw = v.querySelector('[data-act="raw"]');
+      if (raw) raw.onclick = () => {
+        const i2 = S.status();
+        if (!i2.raw) { U.toast('مفيش حاجة تتنزّل'); return; }
+        const blob = new Blob([i2.raw], { type: 'application/json' });
+        const a = D.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'rasikh-raw-' + S.dayKey() + '.json';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        U.toast('الملف اتنزل — احفظه قبل أي حاجة تانية');
+      };
+      const imp = v.querySelector('[data-act="import"]');
+      if (imp) imp.onclick = () => settingAction('import');
+      const wipe = v.querySelector('[data-act="wipe"]');
+      if (wipe) wipe.onclick = () => {
+        U.sheet('<h2>تبدأ من جديد؟</h2><p class="sub">ده بيمسح البيانات المحفوظة نهائيًا. متعملهاش قبل ما تنزّل الملف الخام.</p>' +
+          '<div class="row" style="gap:8px"><button class="btn ghost grow" data-x="no">لأ</button><button class="btn danger grow" data-x="yes">امسح</button></div>',
+          { after: (b) => {
+            b.querySelector('[data-x="no"]').onclick = U.closeSheet;
+            b.querySelector('[data-x="yes"]').onclick = () => {
+              try { localStorage.removeItem(S.KEY); localStorage.removeItem(S.KEY + '.broken'); } catch (e) {}
+              U.closeSheet();
+              location.reload();
+            };
+          } });
+      };
+    });
+  };
+
   /* ============================ المواد ============================ */
   Screens.subjects = function () {
     const st = S.get();
@@ -1267,6 +1338,7 @@
       row('⏳', 'حد التعب', 'بريك بعد ' + st.profile.energyLimit + ' دقيقة', 'energy') +
       row('⬇️', 'نسخة احتياطية', 'نزّل ملف بكل بياناتك', 'export') +
       row('⬆️', 'استرجاع نسخة', 'من ملف', 'import') +
+      row('🧰', 'استرجاع البيانات', 'اللي محفوظ فعلاً على جهازك', 'go:#/recover') +
       row('🔄', 'تحديث التطبيق', 'لو حاسس إن نسخة قديمة شغالة', 'update') +
       row('ℹ️', 'عن راسخ', 'إزاي بيشتغل', 'about') +
       '</div>';

@@ -4,7 +4,7 @@
   const D = document;
   const S = root.Store, U = root.UI;
 
-  const BUILD = '38';
+  const BUILD = '39';
 
   const TITLES = {
     today: ['النهاردة', ''],
@@ -39,6 +39,7 @@
     words: ['كلماتي', 'الكلمات اللي وقفت قصادك'],
     repeat: ['المتكرر', 'اللي الدكتور بيعيده'],
     tail: ['اللي قاله في الآخر', 'آخر كل محاضرة'],
+    recover: ['استرجاع البيانات', 'اللي محفوظ فعلاً على جهازك'],
     explain: ['اشرحها لنفسك', 'سمّعها بصوتك']
   };
 
@@ -122,6 +123,7 @@
         case 'words': root.Insight.words(); break;
         case 'repeat': root.Lecture.repeat(parts[1]); break;
         case 'tail': root.Lecture.tail(parts[1]); break;
+        case 'recover': root.Screens.recover(); break;
         case 'explain': root.Practice.explain(parts[1]); break;
         default: root.Screens.today();
       }
@@ -142,6 +144,8 @@
           S.save();
           return;
         }
+        /* لو البيانات المحفوظة مش مقروءة، ممنوع نكتب أي حاجة فوقها */
+        if (S.status && S.status().status === 'error') return;
         const already = navigator.storage.persisted ? await navigator.storage.persisted() : false;
         const ok = already || await navigator.storage.persist();
         S.get().profile.persist = { ok: !!ok, at: Date.now() };
@@ -158,6 +162,15 @@
 
     window.addEventListener('hashchange', route);
     route();
+
+    // لو في بيانات محفوظة مش مقروءة، بانر ثابت + شاشة استرجاع
+    const diag = S.status ? S.status() : null;
+    if (diag && diag.status === 'error') {
+      const b = D.createElement('div');
+      b.className = 'datawarn';
+      b.innerHTML = '<b>في بيانات محفوظة مش مقروءة</b><span>مش هنكتب فوقها ولا هنمسحها.</span><a href="#/recover">افتح الاسترجاع</a>';
+      D.body.appendChild(b);
+    }
 
     // first-run check
     if (!st.subjects.length && !st.profile.onboarded) {

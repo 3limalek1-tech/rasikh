@@ -53,26 +53,80 @@
   let saveTimer = null;
   let listeners = [];
 
+  /* حالة التحميل: ok = اتقرأت، empty = مفيش بيانات أصلاً، error = في بيانات بس مش مقروءة.
+     الفرق بين empty و error هو الفرق بين «مفيش حاجة» و«حاجتك موجودة ومش عارفين نقراها» —
+     والاتنين كانوا بيبانوا نفس الحاجة. */
+  let loadStatus = 'new';
+  let loadError = '';
+  let brokenRaw = null;
+
   function load() {
+    let raw = null;
     try {
-      let raw = localStorage.getItem(KEY);
-      if (!raw) raw = localStorage.getItem(OLD_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        state = Object.assign(DEFAULTS(), parsed);
-        state.profile = Object.assign(DEFAULTS().profile, parsed.profile || {});
-        ARRAYS.forEach((k) => { if (!Array.isArray(state[k])) state[k] = []; });
-        state.days = parsed.days || {};
-        state.reasons = parsed.reasons || {};
-        state.energy = Object.assign({ day: null, since: 0, lastBreak: 0 }, parsed.energy || {});
-        state.v = 2;
-        return state;
-      }
+      raw = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY);
     } catch (e) {
-      console.warn('load failed', e);
+      loadStatus = 'error';
+      loadError = 'مش قادر أقرا التخزين: ' + ((e && e.message) || e);
+      state = DEFAULTS();
+      return state;
     }
-    state = DEFAULTS();
-    return state;
+    if (!raw) {
+      loadStatus = 'empty';
+      state = DEFAULTS();
+      return state;
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      state = Object.assign(DEFAULTS(), parsed);
+      state.profile = Object.assign(DEFAULTS().profile, parsed.profile || {});
+      ARRAYS.forEach((k) => { if (!Array.isArray(state[k])) state[k] = []; });
+      state.days = parsed.days || {};
+      state.reasons = parsed.reasons || {};
+      state.energy = Object.assign({ day: null, since: 0, lastBreak: 0 }, parsed.energy || {});
+      state.v = 2;
+      loadStatus = 'ok';
+      return state;
+    } catch (e) {
+      loadStatus = 'error';
+      loadError = 'البيانات المحفوظة مش مقروءة: ' + ((e && e.message) || e);
+      brokenRaw = raw;
+      console.warn('load failed', e);
+      state = DEFAULTS();
+      return state;
+    }
+  }
+
+  function status() {
+    let raw = null;
+    try { raw = localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY); } catch (e) { raw = null; }
+    let counts = null;
+    if (raw) {
+      try {
+        const p = JSON.parse(raw);
+        counts = {
+          subjects: (p.subjects || []).length,
+          cards: (p.cards || []).length,
+          reviews: (p.reviews || []).length,
+          sources: (p.sources || []).length
+        };
+      } catch (e) { counts = null; }
+    }
+    return {
+      status: loadStatus,
+      error: loadError,
+      key: KEY,
+      hasRaw: !!raw,
+      rawSize: raw ? raw.length : 0,
+      raw: raw,
+      counts: counts,
+      loaded: state ? { subjects: state.subjects.length, cards: state.cards.length, reviews: state.reviews.length } : null
+    };
+  }
+
+  /* نحتفظ بالنسخة اللي مش قادرة تتقرا قبل أي كتابة، عشان تفضل قابلة للاسترجاع */
+  function stashBroken() {
+    if (!brokenRaw) return false;
+    try { localStorage.setItem(KEY + '.broken', brokenRaw); return true; } catch (e) { return false; }
   }
 
   function get() { if (!state) load(); return state; }
@@ -85,6 +139,11 @@
 
   function flush() {
     clearTimeout(saveTimer);
+    if (loadStatus === 'error') {
+      /* ممنوع نكتب فوق بيانات مش قادرين نقراها */
+      console.warn('save blocked: state unreadable');
+      return false;
+    }
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
       return true;
@@ -440,7 +499,7 @@
   }
 
   root.Store = {
-    KEY, uid, get, load, save, flush, onChange, dayKey, startOfDay, addDays, daysBetween,
+    KEY, uid, get, load, save, flush, onChange, status, stashBroken, dayKey, startOfDay, addDays, daysBetween,
     PALETTE, addSubject, getSubject, updateSubject, removeSubject, subjectCards,
     addCard, addCards, getCard, updateCard, removeCard, addSource, updateSource, removeSource,
     logReview, logMinutes, todayStats, streak, heatSeries, exportJSON, importJSON, reset,
