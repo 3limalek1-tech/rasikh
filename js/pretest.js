@@ -19,6 +19,11 @@
 
   Pre.screen = function (sourceId) {
     const st = S.get();
+    /* من غير تحديد محاضرة: نختار آخر محاضرة فيها أسئلة */
+    if (!sourceId) {
+      const withCards = st.sources.filter((x) => st.cards.some((c) => c.sourceId === x.id && !c.suspended));
+      sourceId = withCards.length ? withCards[withCards.length - 1].id : (st.sources[0] || {}).id;
+    }
     const src = st.sources.find((x) => x.id === sourceId);
     if (!src) {
       view('<div class="empty"><div class="glyph">🤔</div><h3>المحاضرة مش موجودة</h3><a class="btn primary" href="#/subjects">روح لموادّي</a></div>');

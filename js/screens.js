@@ -101,6 +101,14 @@
       (energy.over ? '<div class="nightnote" style="border-color:rgba(255,200,97,.4);color:var(--gold)">⏳ ذاكرت ' + energy.spent + ' دقيقة — خد بريك ' + (st.profile.breakMin || 10) + ' دقايق</div>' : '') +
     '</section>';
 
+    /* أدوات اليوم في صف واحد — عشان ميبقوش مدفونين في تقدّمي */
+    h += '<div class="chips" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch">' +
+      '<a class="chip" href="#/daily">🗺️ خطتي</a>' +
+      '<a class="chip" href="#/time">⏳ وقتي</a>' +
+      '<a class="chip" href="#/pretest">🤔 امتحنّي</a>' +
+      '<a class="chip" href="#/drdict">📖 قاموس الدكتور</a>' +
+      '<a class="chip" href="#/myvoice">🎙️ صوتي</a>' +
+      '</div>';
     if (root.Daily) h += root.Daily.card();
     if (root.VoiceNote) h += root.VoiceNote.card();
     h += '<div class="quietline">' +

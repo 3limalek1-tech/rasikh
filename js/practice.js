@@ -48,6 +48,14 @@
         '<span style="font-size:20px">🌙</span><div class="grow small">وضع الليل شغال: بعد الواحدة بالليل بنراجع بس، مش بنحفظ جديد.</div></div></div>';
     }
 
+    h += group('قبل ما تذاكر', [
+      { href: '#/daily', icon: '🗺️', title: 'خريطة الطريق', sub: 'جملة واحدة تقولك تعمل إيه النهاردة', color: '#25e0c8' },
+      { href: '#/time', icon: '⏳', title: 'حاسبة الوقت', sub: 'كام ساعة مذاكرة فاضلة فعلاً', color: '#ffc861' },
+      { href: '#/pretest', icon: '🤔', title: 'امتحنّي قبل ما أذاكر', sub: 'أسئلة قبل ما تقرا', color: '#8b5cff' },
+      { href: '#/drdict', icon: '📖', title: 'قاموس الدكتور', sub: 'كلماته هو ومعاها جمله', color: '#4aa8ff' },
+      { href: '#/myvoice', icon: '🎙️', title: 'صوتك الصبح', sub: 'سجّل بالليل واسمعه الصبح', color: '#c084fc' }
+    ]);
+
     h += group('التمرين الأساسي', [
       { href: '#/minute', icon: '⏱️', title: 'دقيقة واحدة', sub: 'سؤال واحد وخلاص', color: '#25e0c8' },
       { href: '#/race', icon: '🏁', title: 'سباق مع نفسك', sub: '10 أسئلة على الوقت', color: '#ffc861' },
