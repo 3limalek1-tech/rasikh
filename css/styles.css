@@ -600,14 +600,21 @@ button,.btn,.chip,.lrow,.tab,.ansbtn,.seg button,[role="button"]{min-height:40px
   padding:5px 9px;border-radius:999px;background:var(--panel);border:1px solid var(--line);
   color:var(--muted);white-space:nowrap;min-height:0;cursor:pointer}
 .build-pill:active{transform:scale(.96)}
-.icon-btn.report{width:34px;height:34px;min-width:34px;min-height:34px;color:var(--gold);
-  background:rgba(255,200,97,.1);border-color:rgba(255,200,97,.22)}
+.icon-btn.report{width:34px;height:34px;min-width:34px;min-height:34px;color:var(--txt-2)}
 .issue-code{font-family:var(--ff-display);font-weight:900;font-size:22px;letter-spacing:1px;text-align:center;
   padding:12px 10px;border-radius:16px;background:rgba(139,92,255,.12);border:1px dashed rgba(139,92,255,.45);
   color:var(--txt);direction:ltr;margin-bottom:10px;user-select:all;-webkit-user-select:all}
 .issue-note,.issue-text{width:100%;box-sizing:border-box;border-radius:14px;border:1px solid var(--line);
   background:rgba(0,0,0,.22);color:var(--txt);padding:10px 12px;font-size:12px;line-height:1.7;
   font-family:var(--ff-body);resize:vertical}
-.issue-text{margin-top:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;direction:ltr;text-align:left}
+.issue-text{margin-top:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;direction:rtl;text-align:right;unicode-bidi:plaintext}
 .issue-note:focus,.issue-text:focus{outline:2px solid var(--teal);outline-offset:1px}
 [data-theme="light"] .issue-note,[data-theme="light"] .issue-text{background:rgba(255,255,255,.7)}
+
+/* الوضع النهاري: الخلايا الفاضية والأشرطة كانت أبيض على أبيض */
+[data-theme="light"] .heat i{background:rgba(20,12,50,.10)}
+[data-theme="light"] .heat i.l1{background:rgba(109,63,240,.25)}
+[data-theme="light"] .heat i.l2{background:rgba(109,63,240,.45)}
+[data-theme="light"] .heat i.l3{background:rgba(109,63,240,.7)}
+[data-theme="light"] .bar,[data-theme="light"] .runner-bar{background:rgba(20,12,50,.12)}
+[data-theme="light"] .ring circle:first-of-type{stroke:rgba(20,12,50,.12)}

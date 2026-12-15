@@ -23,7 +23,7 @@
     });
   }
 
-  const BUILD = '40';
+  const BUILD = '41';
 
   const TITLES = {
     today: ['النهاردة', ''],
