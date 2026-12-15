@@ -102,6 +102,7 @@
     '</section>';
 
     if (root.Daily) h += root.Daily.card();
+    if (root.VoiceNote) h += root.VoiceNote.card();
     h += '<div class="quietline">' +
       '<span><b>' + due + '</b> مستحق</span><span class="dot">·</span>' +
       '<span><b>' + U.mins(today.min) + '</b> مذاكرة النهاردة</span><span class="dot">·</span>' +
@@ -1334,6 +1335,7 @@
       row('🪫', 'أقل حاجة تنجح', 'لو الوقت ضاع', 'go:#/least') +
       row('🗺️', 'خريطة الطريق اليومية', 'جملة واحدة تقولك تعمل إيه النهاردة', 'go:#/daily') +
       row('📖', 'قاموس الدكتور', 'كلماته هو ومعاها جمله', 'go:#/drdict') +
+      row('🎙️', 'صوتك الصبح', 'سجّل شرحك بالليل واسمعه الصبح', 'go:#/myvoice') +
       row('⏳', 'حاسبة الوقت الحقيقي', 'كام ساعة مذاكرة فاضلة بعد النوم والمواصلات', 'go:#/time') +
       row('🛣️', 'طريق المنهج', 'انت فين وفاضل كام', 'go:#/road') +
       row('🧠', 'ذاكرة الامتحانات', 'الدكتور بيجيب إيه', 'go:#/exams') +

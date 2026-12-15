@@ -24,7 +24,7 @@
     });
   }
 
-  const BUILD = '49';
+  const BUILD = '50';
   if (typeof window !== 'undefined') window.__RASIKH_BUILD = BUILD;
 
   const TITLES = {
@@ -63,6 +63,7 @@
     daily: ['خريطة الطريق', 'جملة واحدة كل يوم'],
     pretest: ['امتحنّي', 'اسأل نفسك قبل ما تقرا'],
     drdict: ['قاموس الدكتور', 'كلامه هو، مش قاموس عام'],
+    myvoice: ['صوتك الصبح', 'اشرح بالليل واسمع نفسك الصبح'],
     tail: ['اللي قاله في الآخر', 'آخر كل محاضرة'],
     recover: ['استرجاع البيانات', 'اللي محفوظ فعلاً على جهازك'],
     explain: ['اشرحها لنفسك', 'سمّعها بصوتك']
@@ -158,6 +159,7 @@
         case 'daily': root.Daily.screen(); break;
         case 'pretest': root.Pretest.screen(parts[1]); break;
         case 'drdict': root.DrDict.screen(parts[1]); break;
+        case 'myvoice': root.VoiceNote.screen(); break;
         case 'tail': root.Lecture.tail(parts[1]); break;
         case 'recover': root.Screens.recover(); break;
         case 'explain': root.Practice.explain(parts[1]); break;
