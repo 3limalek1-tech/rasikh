@@ -1256,6 +1256,7 @@
       row('📳', 'اهتزاز', st.profile.haptics ? 'مفعّل' : 'مقفول', 'haptics') +
       row('🌙', 'وضع الليل', st.profile.nightMode ? 'مراجعة بس بعد 1 ص' : 'مقفول', 'night') +
       row('🌐', 'ترجمة الأسئلة', st.profile.translate ? 'عربي تحت كل سؤال إنجليزي' : 'مقفولة', 'tr') +
+      row('🔒', 'قاموس أونلاين', st.profile.onlineDict ? 'شغال — كلمات بتتبعت لخدمة ترجمة' : 'مقفول — مفيش حاجة بتطلع', 'dict') +
       row('⏳', 'حد التعب', 'بريك بعد ' + st.profile.energyLimit + ' دقيقة', 'energy') +
       row('⬇️', 'نسخة احتياطية', 'نزّل ملف بكل بياناتك', 'export') +
       row('⬆️', 'استرجاع نسخة', 'من ملف', 'import') +
@@ -1279,6 +1280,21 @@
   function settingAction(key) {
     const st = S.get();
     if (key.indexOf('go:') === 0) { location.hash = key.slice(3); return; }
+    if (key === 'dict') {
+      const on = !!st.profile.onlineDict;
+      U.sheet('<h2>قاموس أونلاين</h2><p class="sub">القاموس اللي جوه التطبيق شغال بدون نت وبيغطي أكتر من 900 كلمة. لو في كلمة مش موجودة، تقدر تخلّي التطبيق يسأل خدمة ترجمة عامة (MyMemory) — بس ساعتها الكلمة بتطلع من جهازك.</p>' +
+        '<p class="sub">' + (on ? 'دلوقتي شغال: الكلمات الناقصة بتتبعت للموقع.' : 'دلوقتي مقفول: مفيش أي كلمة بتطلع من جهازك.') + '</p>' +
+        '<button class="btn primary block" data-x="t">' + (on ? 'اقفله' : 'شغّله') + '</button>', { after: (b) => {
+          b.querySelector('[data-x="t"]').onclick = () => {
+            st.profile.onlineDict = !st.profile.onlineDict;
+            S.save();
+            U.closeSheet();
+            U.toast(st.profile.onlineDict ? 'اتفعّل' : 'اتقفل — مفيش حاجة بتطلع');
+            Screens.stats();
+          };
+        } });
+      return;
+    }
     if (key === 'update') {
       U.sheet('<h2>تحديث التطبيق</h2><p class="sub">ده بيمسح النسخة المحفوظة ويجيب أحدث نسخة من النت. بياناتك (المواد والبطاقات) مش بتتمسح.</p>' +
         '<button class="btn primary block" data-x="go">حدّث دلوقتي</button>', { after: (b) => {

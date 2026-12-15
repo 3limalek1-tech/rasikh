@@ -73,6 +73,12 @@
      القاموس المحلي مش لاقيه. من غير نت السلوك زي ما هو بالحرف. */
   const MT_ENDPOINT = 'https://api.mymemory.translated.net/get';
 
+  /* مفتاح المستخدم: القاموس الأونلاين مقفول افتراضيًا، ومفيش أي طلب وهو مقفول */
+  function onlineOn() {
+    const st = S.get();
+    return !!(st.profile && st.profile.onlineDict);
+  }
+
   async function onlineWord(word) {
     const w = String(word || '').trim();
     if (!w || !/^[A-Za-z][A-Za-z\-']*$/.test(w)) return null;
@@ -107,7 +113,7 @@
   }
 
   async function fillOnline(text, box) {
-    if (!box || !navigator.onLine) return 0;
+    if (!box || !navigator.onLine || !onlineOn()) return 0;
     const list = missingWords(text).slice(0, 12);
     if (!list.length) return 0;
     const note = box.querySelector('[data-mt-note]');
@@ -188,7 +194,7 @@
           U.toast('اتضافت لقايمة الكلمات');
           U.closeSheet();
         };
-        if (!ar && navigator.onLine) {
+        if (!ar && navigator.onLine && onlineOn()) {
           onlineWord(word).then((t2) => {
             const box2 = D.getElementById('wsAr');
             if (!t2 || !box2) return;
@@ -212,6 +218,14 @@
       '<section class="card hero"><div class="kicker">كلمة بكلمة</div>' +
         '<h2 style="font-size:20px;margin-top:3px">السؤال الإنجليزي بلغتك</h2>' +
         '<p class="small muted" style="margin-top:4px">دوس على أي كلمة في أي سؤال وهتلاقي معناها. الترجمة دي بالقاموس — مش ترجمة بشرية، بس كفاية تفهم المطلوب.</p></section>' +
+      '<section class="card tight"><div class="row between" style="gap:10px;align-items:center">' +
+        '<div style="flex:1"><b class="small">قاموس أونلاين</b>' +
+        '<div class="xs muted" style="margin-top:3px;line-height:1.7">' + (onlineOn()
+          ? 'شغال: الكلمات اللي مش في القاموس المحلي بتتبعت لخدمة ترجمة عامة (MyMemory) عشان تجيب معناها. لو قفلته، مفيش أي كلمة بتطلع من جهازك.'
+          : 'مقفول: مفيش أي حاجة بتطلع من جهازك. لو شغّلته، الكلمات اللي مش في القاموس المحلي بتتبعت لخدمة ترجمة عامة (MyMemory) عشان تجيب معناها.') + '</div></div>' +
+        '<button class="btn sm ' + (onlineOn() ? 'primary' : 'ghost') + '" data-act="onlinedict" style="flex:0 0 auto">' + (onlineOn() ? 'شغال' : 'مقفول') + '</button>' +
+      '</div>' +
+      '<p class="xs muted" style="margin-top:8px">ملاحظة: لو دوست على كلمة وسألت عنها، التطبيق بيسأل ويكيبيديا عن الكلمة دي بس — ده فعل انت بتعمله بنفسك، مش طلب تلقائي.</p></section>' +
       '<section class="card"><div class="field"><span>أو الصق أي سؤال إنجليزي</span>' +
         '<textarea class="input" id="trIn" style="min-height:80px" dir="ltr" placeholder="Which of the following is NOT true about …"></textarea></div>' +
         '<button class="btn primary block" data-act="tr">ترجم</button>' +
@@ -238,6 +252,14 @@
         '<div class="kicker" style="margin-top:12px">كلمة بكلمة</div><div class="wchips">' + chips + '</div>' +
         '<div class="xs muted" data-mt-note style="margin-top:8px"></div></div>';
     };
+    const odb = D.querySelector('[data-act="onlinedict"]');
+    if (odb) odb.onclick = () => {
+      const stt = S.get();
+      stt.profile.onlineDict = !stt.profile.onlineDict;
+      S.save();
+      U.toast(stt.profile.onlineDict ? 'القاموس الأونلاين اتفعّل' : 'القاموس الأونلاين اتقفل — مفيش حاجة بتطلع من جهازك');
+      T.screen();
+    };
     D.querySelector('[data-act="tr"]').onclick = () => {
       const t = D.getElementById('trIn').value.trim();
       if (!t) { U.toast('اكتب سؤال'); return; }
@@ -263,6 +285,7 @@
   T.bindWords = bindWords;
   T.wordSheet = wordSheet;
   T.wiki = wiki;
+  T.onlineOn = onlineOn;
   T.onlineWord = onlineWord;
   T.fillOnline = fillOnline;
   T.missingWords = missingWords;
