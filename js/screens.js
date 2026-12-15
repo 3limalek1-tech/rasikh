@@ -1255,7 +1255,14 @@
     const weak = cards.filter((c) => !c.suspended && !SR.isNew(c)).sort((a, b) => SR.mastery(a) - SR.mastery(b)).slice(0, 5);
 
     if (!cards.length) {
-      view('<div class="empty"><div class="glyph">📊</div><h3>لسه مفيش أرقام</h3>' +
+      const diag = S.status ? S.status() : { status: 'empty' };
+      if (diag.status === 'error') {
+        view('<div class="empty"><div class="glyph">🧰</div><h3>في حاجة مش مظبوطة</h3>' +
+          '<p>في بيانات محفوظة على الجهاز بس التطبيق مش قادر يقراها — دي مش حالة «مفيش محتوى». متعملش أي حاجة تمسح، افتح الاسترجاع وشوف اللي محفوظ.</p>' +
+          '<a class="btn primary" href="#/recover">افتح الاسترجاع</a></div>');
+        return;
+      }
+      view('<div class="empty"><div class="glyph">📊</div><h3>مفيش محتوى لسه</h3>' +
         '<p>الأرقام هنا بتتحرك أول ما تذاكر أول بطاقة. ابدأ بمحاضرة، والتطبيق يحوّلها أسئلة.</p>' +
         '<a class="btn primary" href="#/subjects">ضيف محتوى</a></div>');
       return;
