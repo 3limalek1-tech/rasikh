@@ -24,7 +24,7 @@
     });
   }
 
-  const BUILD = '58';
+  const BUILD = '59';
   if (typeof window !== 'undefined') window.__RASIKH_BUILD = BUILD;
 
   const TITLES = {
@@ -407,7 +407,7 @@
     const RENDER = {
       today: () => root.Screens.today(),
       subjects: () => root.Screens.subjects(),
-      practice: () => root.Screens.practice(),
+      practice: () => root.Practice.hub(),
       map: () => root.Screens.map(),
       stats: () => root.Screens.stats()
     };
