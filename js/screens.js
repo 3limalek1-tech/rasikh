@@ -617,6 +617,7 @@
           '<a class="btn ghost grow sm" href="#/tail/' + id + '">⏭️ آخره</a>' +
         '</div>' +
         (srcs.some((x) => st.cards.some((c) => c.sourceId === x.id)) ? '<button class="btn block soft" style="margin-top:8px" data-pretest-first="' + id + '">🤔 امتحنّي قبل ما أذاكر</button>' : '') +
+        (srcs.length ? '<button class="btn block ghost" style="margin-top:8px" data-drdict="' + id + '">📖 قاموس الدكتور</button>' : '') +
         '<button class="btn block ghost" style="margin-top:8px" data-act="share">' + U.icon('download', 18) + ' شارك المادة مع زميل</button>' +
         '<p class="xs muted" style="margin-top:6px">بتنزّل ملف صغير فيه بطاقات المادة. زميلك يفتح راسخ ويستورد نفس الملف — من غير حساب ولا سيرفر.</p>';
       if (!srcs.length) h += '<div class="empty"><div class="glyph">📄</div><h3>مفيش محتوى محفوظ</h3><p>أي محاضرة تحمّلها أو تلصقها بتتحفظ هنا لوحدها — حتى لو مسحت التطبيق من الذاكرة، مش هتحتاج ترفعها تاني.</p>' +
@@ -657,6 +658,8 @@
         U.toast('الملف اتنزل — ابعته لزميلك');
       };
       v.querySelectorAll('[data-pretest]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); location.hash = '#/pretest/' + b.dataset.pretest; }));
+      const dd = v.querySelector('[data-drdict]');
+      if (dd) dd.onclick = () => { location.hash = '#/drdict/' + dd.dataset.drdict; };
       const pf = v.querySelector('[data-pretest-first]');
       if (pf) pf.onclick = () => {
         const first = st.sources.filter((x) => x.subjectId === pf.dataset.pretestFirst && st.cards.some((c) => c.sourceId === x.id)).slice(-1)[0];
@@ -1330,6 +1333,7 @@
       row('🎯', 'حاسبة النجاح', 'عايز كام في الفاينل', 'go:#/success') +
       row('🪫', 'أقل حاجة تنجح', 'لو الوقت ضاع', 'go:#/least') +
       row('🗺️', 'خريطة الطريق اليومية', 'جملة واحدة تقولك تعمل إيه النهاردة', 'go:#/daily') +
+      row('📖', 'قاموس الدكتور', 'كلماته هو ومعاها جمله', 'go:#/drdict') +
       row('⏳', 'حاسبة الوقت الحقيقي', 'كام ساعة مذاكرة فاضلة بعد النوم والمواصلات', 'go:#/time') +
       row('🛣️', 'طريق المنهج', 'انت فين وفاضل كام', 'go:#/road') +
       row('🧠', 'ذاكرة الامتحانات', 'الدكتور بيجيب إيه', 'go:#/exams') +
