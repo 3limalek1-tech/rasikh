@@ -24,7 +24,7 @@
     });
   }
 
-  const BUILD = '57';
+  const BUILD = '58';
   if (typeof window !== 'undefined') window.__RASIKH_BUILD = BUILD;
 
   const TITLES = {
@@ -402,8 +402,18 @@
   const TABS = ['today', 'subjects', 'practice', 'map', 'stats'];
 
   function initSwipe() {
+    /* كروسل حقيقي: الصفحة بتمشي مع الصباع ١:١، والصفحة الجارة بتظهر من جنبها،
+       وسيبه بيروح بالعزم اللي في إيده. مفيش «نطة» من صفحة لصفحة. */
+    const RENDER = {
+      today: () => root.Screens.today(),
+      subjects: () => root.Screens.subjects(),
+      practice: () => root.Screens.practice(),
+      map: () => root.Screens.map(),
+      stats: () => root.Screens.stats()
+    };
     let sx = 0, sy = 0, tracking = false, horizontal = false, decided = false;
-    let raf = 0, dx = 0;
+    let raf = 0, dx = 0, dir = 0, nextIdx = -1, peekOn = false, classic = false;
+    let lastX = 0, lastT = 0, vx = 0;
 
     function horizontalScroller(el) {
       let n = el;
@@ -429,48 +439,144 @@
       return false;
     }
 
+    function W() { return window.innerWidth || 360; }
+
+    function peekEl() {
+      let p = D.getElementById('peek');
+      if (!p) {
+        p = D.createElement('div');
+        p.id = 'peek';
+        p.setAttribute('aria-hidden', 'true');
+        p.innerHTML = '<div class="view" id="peekView"></div>';
+        D.body.appendChild(p);
+      }
+      return p;
+    }
+
+    /* بنرسم الصفحة الجارة في بانل بره الشاشة — مرة واحدة عند بداية السحب.
+       بنستعير الـ id #view لحظيًا عشان كل الشاشات بترسم فيه. */
+    function renderPeek(name) {
+      const p = peekEl();
+      const inner = D.getElementById('peekView');
+      const live = D.getElementById('view');
+      const ab = D.getElementById('appbar');
+      const tb = D.getElementById('tabbar');
+      if (!inner || !live || !RENDER[name]) return false;
+      const top = ab && !ab.hidden ? ab.getBoundingClientRect().bottom : 0;
+      p.style.top = Math.max(0, Math.round(top)) + 'px';
+      p.style.bottom = Math.round(tb ? Math.max(0, window.innerHeight - tb.getBoundingClientRect().top) : 0) + 'px';
+      p.style.display = 'block';
+      live.id = 'viewLive';
+      inner.id = 'view';
+      const rs = window.scrollTo;
+      window.scrollTo = function () {};
+      try { RENDER[name](); } catch (e) { inner.innerHTML = ''; }
+      window.scrollTo = rs;
+      inner.id = 'peekView';
+      live.id = 'view';
+      p.scrollTop = 0;
+      return true;
+    }
+
     function paint() {
       raf = 0;
       const v = D.getElementById('view');
-      if (!v) return;
-      v.style.transform = 'translate3d(' + dx + 'px,0,0)';
-      v.style.opacity = String(Math.max(0.55, 1 - Math.abs(dx) / 700));
+      const p = D.getElementById('peek');
+      const w = W();
+      const d = nextIdx < 0 ? dx * 0.3 : dx;
+      if (v) v.style.transform = 'translate3d(' + d + 'px,0,0)';
+      if (p && peekOn) p.style.transform = 'translate3d(' + ((dir < 0 ? w : -w) + dx) + 'px,0,0)';
     }
 
-    function settle(keep) {
+    function cancel() {
       const v = D.getElementById('view');
-      if (!v) return;
-      v.style.transition = keep ? 'transform .18s cubic-bezier(.2,.8,.2,1), opacity .18s' : 'transform .14s ease-out, opacity .14s';
-      v.style.transform = '';
-      v.style.opacity = '';
-      setTimeout(() => { if (v) { v.style.transition = ''; v.style.willChange = ''; } }, 220);
+      const p = D.getElementById('peek');
+      const ease = 'transform .17s cubic-bezier(.2,.8,.25,1)';
+      if (v) { v.style.transition = ease; v.style.transform = 'translate3d(0,0,0)'; }
+      if (p && peekOn) { p.style.transition = ease; p.style.transform = 'translate3d(' + (dir < 0 ? W() : -W()) + 'px,0,0)'; }
+      setTimeout(() => {
+        if (v) { v.style.transition = ''; v.style.transform = ''; v.style.willChange = ''; }
+        if (p) { p.style.display = 'none'; p.style.transition = ''; p.style.transform = ''; }
+        peekOn = false;
+      }, 190);
+    }
+
+    function commit() {
+      const v = D.getElementById('view');
+      const p = D.getElementById('peek');
+      const w = W();
+      const dur = Math.abs(vx) > 1.1 ? 170 : 235;
+      const ease = 'transform ' + dur + 'ms cubic-bezier(.2,.85,.25,1)';
+      if (v) { v.style.transition = ease; v.style.transform = 'translate3d(' + (dir < 0 ? -w : w) + 'px,0,0)'; }
+      if (p) { p.style.transition = ease; p.style.transform = 'translate3d(0,0,0)'; }
+      setTimeout(() => {
+        location.hash = '#/' + TABS[nextIdx];
+        try { route(); } catch (e) {}
+        if (v) { v.style.transition = 'none'; v.style.transform = 'translate3d(0,0,0)'; }
+        if (p) { p.style.display = 'none'; p.style.transition = 'none'; p.style.transform = ''; }
+        peekOn = false;
+        requestAnimationFrame(() => {
+          if (v) { v.style.transition = ''; v.style.transform = ''; v.style.willChange = ''; }
+        });
+      }, dur + 14);
+    }
+
+    function jump() {
+      if (nextIdx < 0) return;
+      location.hash = '#/' + TABS[nextIdx];
+      try { route(); } catch (e) {}
+      const v = D.getElementById('view');
+      const p = D.getElementById('peek');
+      if (v) { v.style.transition = ''; v.style.transform = ''; v.style.willChange = ''; }
+      if (p) { p.style.display = 'none'; p.style.transition = ''; p.style.transform = ''; }
+      peekOn = false;
     }
 
     D.addEventListener('touchstart', (e) => {
-      tracking = false; horizontal = false; decided = false; dx = 0;
+      tracking = false; horizontal = false; decided = false; dx = 0; vx = 0;
+      dir = 0; nextIdx = -1; classic = false;
       if (e.touches.length !== 1) return;
       if (TABS.indexOf(parseHash().name) < 0) return;
       if (blocked() || horizontalScroller(e.target)) return;
       tracking = true;
       sx = e.touches[0].clientX;
       sy = e.touches[0].clientY;
+      lastX = sx; lastT = e.timeStamp || Date.now();
       const v = D.getElementById('view');
       if (v) v.style.willChange = 'transform';
     }, { passive: true });
 
     D.addEventListener('touchmove', (e) => {
       if (!tracking) return;
-      const ddx = e.touches[0].clientX - sx;
+      const x = e.touches[0].clientX;
+      const ddx = x - sx;
       const ddy = e.touches[0].clientY - sy;
       if (!decided && (Math.abs(ddx) > 7 || Math.abs(ddy) > 7)) {
         decided = true;
         horizontal = Math.abs(ddx) > Math.abs(ddy) * 1.15;
-        if (!horizontal) { tracking = false; settle(false); return; }
+        if (!horizontal) { tracking = false; const v0 = D.getElementById('view'); if (v0) v0.style.willChange = ''; return; }
+        /* من فوق الصفحة بس بنعمل كروسل — لو هو نازل في نص الصفحة نرجّح النقلة العادية */
+        classic = window.scrollY > 8;
+        dir = ddx < 0 ? -1 : 1;
+        const i = TABS.indexOf(parseHash().name);
+        const n = dir < 0 ? i - 1 : i + 1;
+        nextIdx = n >= 0 && n < TABS.length ? n : -1;
+        if (!classic && nextIdx >= 0) {
+          peekOn = renderPeek(TABS[nextIdx]);
+          const p = D.getElementById('peek');
+          if (p && peekOn) {
+            p.style.transition = 'none';
+            p.style.transform = 'translate3d(' + (dir < 0 ? W() : -W()) + 'px,0,0)';
+          }
+        }
       }
       if (!decided || !horizontal) return;
-      /* ١:١ مع الصباع — الصفحة بتمشي مع الحركة، مش بتتأخر عنها */
-      const max = window.innerWidth * 0.42;
-      dx = Math.max(-max, Math.min(max, ddx * 0.92));
+      const now = e.timeStamp || Date.now();
+      const dt = now - lastT;
+      if (dt > 0) vx = vx * 0.72 + ((x - lastX) / dt) * 0.28;
+      lastX = x; lastT = now;
+      const w = W();
+      dx = Math.max(-w * 0.96, Math.min(w * 0.96, ddx * 0.98));
       const v = D.getElementById('view');
       if (v) v.style.transition = 'none';
       if (!raf) raf = requestAnimationFrame(paint);
@@ -483,37 +589,24 @@
       const t = e.changedTouches[0];
       const ddx = t.clientX - sx;
       const ddy = t.clientY - sy;
-      const v = D.getElementById('view');
-      const i = TABS.indexOf(parseHash().name);
-      if (!horizontal || i < 0 || Math.abs(ddx) < 45 || Math.abs(ddx) < Math.abs(ddy)) { settle(false); return; }
-      /* RTL: التبويب الأول على اليمين — فالصباع لما يمشي لليسار بيكشف اللي على يمينه
-         اللي هو التبويب اللي قبله. الصفحة بتمشي مع الصباع، واللي بيظهر هو جاره. */
-      const next = ddx < 0 ? i - 1 : i + 1;
-      if (next < 0 || next >= TABS.length) { settle(true); return; }
-      if (v) {
-        v.style.transition = 'transform .12s ease-out, opacity .12s ease-out';
-        v.style.transform = 'translate3d(' + (ddx < 0 ? -46 : 46) + 'px,0,0)';
-        v.style.opacity = '.35';
+      const w = W();
+      if (!horizontal || Math.abs(ddx) < 12 || Math.abs(ddx) < Math.abs(ddy)) {
+        if (decided) cancel(); else { const v = D.getElementById('view'); if (v) v.style.willChange = ''; }
+        return;
       }
-      /* الصفحة الجديدة بتدخل من الناحية اللي هي واقفة فيها فعلاً */
-      const enter = ddx < 0 ? 40 : -40;
-      const go = () => {
-        location.hash = '#/' + TABS[next];
-        if (!v) return;
-        v.style.transition = 'none';
-        v.style.transform = 'translate3d(' + enter + 'px,0,0)';
-        v.style.opacity = '.5';
-        requestAnimationFrame(() => {
-          v.style.transition = 'transform .16s ease-out, opacity .16s ease-out';
-          v.style.transform = '';
-          v.style.opacity = '';
-          setTimeout(() => { v.style.transition = ''; v.style.transform = ''; v.style.opacity = ''; v.style.willChange = ''; }, 200);
-        });
-      };
-      setTimeout(go, 70);
+      if (nextIdx < 0) { cancel(); return; }
+      const far = Math.abs(ddx) > w * 0.24;
+      const flick = Math.abs(vx) > 0.5 && (vx < 0) === (dir < 0);
+      if (classic) { if (far || flick) jump(); else cancel(); return; }
+      if (far || flick) commit(); else cancel();
     }, { passive: true });
 
-    D.addEventListener('touchcancel', () => { tracking = false; if (raf) { cancelAnimationFrame(raf); raf = 0; } settle(false); }, { passive: true });
+    D.addEventListener('touchcancel', () => {
+      tracking = false;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      if (peekOn) cancel();
+      else { const v = D.getElementById('view'); if (v) { v.style.transition = ''; v.style.transform = ''; v.style.willChange = ''; } }
+    }, { passive: true });
   }
 
   function init() {
