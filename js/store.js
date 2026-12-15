@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
   const KEY = 'rasikh.state.v2';
+  const BAK = 'rasikh.state.bak';
   const OLD_KEY = 'rasikh.state.v1';
   const MAX_REVIEWS = 6000;
 
@@ -51,6 +52,7 @@
 
   let state = null;
   let saveTimer = null;
+  let lastBak = 0;
   let listeners = [];
 
   /* حالة التحميل: ok = اتقرأت، empty = مفيش بيانات أصلاً، error = في بيانات بس مش مقروءة.
@@ -119,6 +121,7 @@
       rawSize: raw ? raw.length : 0,
       raw: raw,
       counts: counts,
+      backup: backupInfo(),
       loaded: state ? { subjects: state.subjects.length, cards: state.cards.length, reviews: state.reviews.length } : null
     };
   }
@@ -145,7 +148,12 @@
       return false;
     }
     try {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      const json = JSON.stringify(state);
+      localStorage.setItem(KEY, json);
+      /* نسخة داخلية بتتجدد كل شوية — أي فقد بعد كده يترجع بضغطة من غير ما ينزل ملف */
+      if (Date.now() - lastBak > 5 * 60 * 1000 && (state.subjects.length || state.cards.length || state.sources.length)) {
+        try { localStorage.setItem(BAK, json); lastBak = Date.now(); } catch (e2) {}
+      }
       return true;
     } catch (e) {
       console.warn('save failed', e);
@@ -155,6 +163,35 @@
   }
 
   function onChange(fn) { listeners.push(fn); }
+
+  /* ---------- النسخة الداخلية ---------- */
+  function backupInfo() {
+    let raw = null;
+    try { raw = localStorage.getItem(BAK); } catch (e) { raw = null; }
+    let counts = null;
+    if (raw) {
+      try {
+        const p = JSON.parse(raw);
+        counts = { subjects: (p.subjects || []).length, cards: (p.cards || []).length, sources: (p.sources || []).length, reviews: (p.reviews || []).length };
+      } catch (e) { counts = null; }
+    }
+    return { has: !!raw, size: raw ? raw.length : 0, counts: counts };
+  }
+
+  function restoreBackup() {
+    let raw = null;
+    try { raw = localStorage.getItem(BAK); } catch (e) { return { ok: false, why: 'مش قادر أقرا النسخة' }; }
+    if (!raw) return { ok: false, why: 'مفيش نسخة داخلية' };
+    let p = null;
+    try { p = JSON.parse(raw); } catch (e) { return { ok: false, why: 'النسخة الداخلية مش مقروءة' }; }
+    if (!p || !Array.isArray(p.subjects)) return { ok: false, why: 'النسخة الداخلية ناقصة' };
+    state = Object.assign(DEFAULTS(), p);
+    loadStatus = 'ok';
+    loadError = '';
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    listeners.forEach((f) => { try { f(state); } catch (e) {} });
+    return { ok: true, counts: { subjects: state.subjects.length, cards: state.cards.length, sources: state.sources.length } };
+  }
 
   /* ---------- dates ---------- */
   const pad = (n) => (n < 10 ? '0' + n : '' + n);
@@ -499,7 +536,7 @@
   }
 
   root.Store = {
-    KEY, uid, get, load, save, flush, onChange, status, stashBroken, dayKey, startOfDay, addDays, daysBetween,
+    KEY, uid, get, load, save, flush, onChange, status, stashBroken, backupInfo, restoreBackup, dayKey, startOfDay, addDays, daysBetween,
     PALETTE, addSubject, getSubject, updateSubject, removeSubject, subjectCards,
     addCard, addCards, getCard, updateCard, removeCard, addSource, updateSource, removeSource,
     logReview, logMinutes, todayStats, streak, heatSeries, exportJSON, importJSON, reset,

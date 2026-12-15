@@ -434,6 +434,8 @@
         '<div class="row between"><span class="small">مفتاح التخزين</span><b class="small" dir="ltr">' + esc(info.key || '') + '</b></div>' +
         '<div class="row between"><span class="small">حجم المحفوظ</span><b class="small">' + (info.hasRaw ? Math.round(info.rawSize / 1024) + ' كيلوبايت' : 'مفيش') + '</b></div>' +
         (info.counts ? '<div class="row between"><span class="small">جوه الملف</span><b class="small">' + info.counts.subjects + ' مادة · ' + info.counts.cards + ' بطاقة · ' + info.counts.reviews + ' مراجعة · ' + info.counts.sources + ' محاضرة</b></div>' : '') +
+        (info.backup && info.backup.has ? '<div class="row between"><span class="small">نسخة داخلية محفوظة</span><b class="small">' +
+          (info.backup.counts ? info.backup.counts.subjects + ' مادة · ' + info.backup.counts.cards + ' بطاقة · ' + info.backup.counts.sources + ' محاضرة' : 'فيها بيانات') + '</b></div>' : '') +
         '<div class="row between"><span class="small">اللي التطبيق شايفه دلوقتي</span><b class="small">' + now.subjects + ' مادة · ' + now.cards + ' بطاقة · ' + now.reviews + ' مراجعة</b></div>' +
         (info.error ? '<div class="xs" style="color:var(--rose)">' + esc(info.error) + '</div>' : '') +
       '</div>';
@@ -445,6 +447,7 @@
 
     h += '<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">' +
       (info.hasRaw ? '<button class="btn soft grow" data-act="raw">نزّل الملف الخام</button>' : '') +
+      (info.backup && info.backup.has ? '<button class="btn primary grow" data-act="restore">استرجع النسخة الداخلية</button>' : '') +
       '<button class="btn ghost grow" data-act="import">استرجع من نسخة احتياطية</button>' +
       '</div></section>';
 
@@ -468,6 +471,25 @@
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 4000);
         U.toast('الملف اتنزل — احفظه قبل أي حاجة تانية');
+      };
+      const rb = v.querySelector('[data-act="restore"]');
+      if (rb) rb.onclick = () => {
+        const bi = S.backupInfo();
+        U.sheet('<h2>ترجع للنسخة الداخلية؟</h2><p class="sub">النسخة دي فيها ' +
+          (bi.counts ? bi.counts.subjects + ' مادة و' + bi.counts.cards + ' بطاقة و' + bi.counts.sources + ' محاضرة' : 'بيانات محفوظة') +
+          '. لو رجعتلها، اللي على الشاشة دلوقتي هيتشال مكانها.</p>' +
+          '<div class="row" style="gap:8px"><button class="btn ghost grow" data-x="no">لأ</button><button class="btn primary grow" data-x="yes">رجّعها</button></div>',
+          { after: (b) => {
+            b.querySelector('[data-x="no"]').onclick = U.closeSheet;
+            b.querySelector('[data-x="yes"]').onclick = () => {
+              const r = S.restoreBackup();
+              U.closeSheet();
+              if (!r.ok) { U.toast(r.why); return; }
+              U.toast('اترجعت — ' + r.counts.sources + ' محاضرة و' + r.counts.cards + ' بطاقة');
+              location.hash = '#/today';
+              try { root.App.route(); } catch (e) {}
+            };
+          } });
       };
       const imp = v.querySelector('[data-act="import"]');
       if (imp) imp.onclick = () => settingAction('import');
@@ -597,6 +619,7 @@
       '<a href="#/mock/' + id + '"><span>📝</span>امتحان</a>' +
       '<a href="#/exams/' + id + '"><span>🧠</span>ذاكرة</a>' +
       '<a href="#/paper/' + id + '"><span>🖨️</span>ورق</a>' +
+      '<a href="#/files/' + id + '"><span>📁</span>ملفات</a>' +
       '</div>';
 
     h += '<div class="seg" id="subTabs">' +
@@ -620,6 +643,9 @@
       }
     } else if (tab === 'sources') {
       const srcs = st.sources.filter((x) => x.subjectId === id);
+      const nFiles = (s.files || []).length;
+      h += '<a class="btn block soft" href="#/files/' + id + '">📁 ملفات المادة' + (nFiles ? ' (' + nFiles + ')' : '') + '</a>' +
+        '<p class="xs muted" style="margin:6px 2px 10px">ملفات المحاضرات الأصلية (PDF والسلايدات) بتتخزن جوه المادة وتتفتح من هنا في أي وقت.</p>';
       h += '<button class="btn block soft" data-act="import">' + U.icon('plus', 18) + ' استورد محاضرة أو ملزمة</button>' +
         '<div class="row" style="gap:8px;margin-top:8px">' +
           '<a class="btn ghost grow sm" href="#/repeat/' + id + '">🔁 المتكرر</a>' +
@@ -629,7 +655,7 @@
         (srcs.length ? '<button class="btn block ghost" style="margin-top:8px" data-drdict="' + id + '">📖 قاموس الدكتور</button>' : '') +
         '<button class="btn block ghost" style="margin-top:8px" data-act="share">' + U.icon('download', 18) + ' شارك المادة مع زميل</button>' +
         '<p class="xs muted" style="margin-top:6px">بتنزّل ملف صغير فيه بطاقات المادة. زميلك يفتح راسخ ويستورد نفس الملف — من غير حساب ولا سيرفر.</p>';
-      if (!srcs.length) h += '<div class="empty"><div class="glyph">📄</div><h3>مفيش محتوى محفوظ</h3><p>أي محاضرة تحمّلها أو تلصقها بتتحفظ هنا لوحدها — حتى لو مسحت التطبيق من الذاكرة، مش هتحتاج ترفعها تاني.</p>' +
+      if (!srcs.length) h += '<div class="empty"><div class="glyph">📄</div><h3>مفيش محتوى محفوظ</h3><p>أي محاضرة تحمّلها أو تلصقها بتتحفظ هنا لوحدها — الملف الأصلي بيتخزن في «ملفات المادة».</p>' +
         '<button class="btn primary" data-act="import">استورد أول محاضرة</button></div>';
       else h += '<p class="xs muted" style="margin-bottom:8px">' + srcs.length + ' محاضرة محفوظة — دوس على أي واحدة تفتحها أو تعيد توليد أسئلتها.</p>' +
         '<div class="list">' + srcs.slice().reverse().map((x) =>
@@ -1055,6 +1081,7 @@
           const f = files[i];
           const rec = { id: 'f' + (++st.seq), name: f.name, text: '', status: 'reading', label: 'جارٍ القراءة…', words: 0 };
           st.files.push(rec);
+          try { if (root.Files && root.Files.add) root.Files.add(subjectId, f).catch(function () {}); } catch (e) {}
           st.status = 'بيقرا ' + (i + 1) + ' من ' + files.length + ': ' + f.name;
           impRenderFiles(subjectId);
           impSync(subjectId);

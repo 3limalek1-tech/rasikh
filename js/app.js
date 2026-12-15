@@ -24,7 +24,7 @@
     });
   }
 
-  const BUILD = '54';
+  const BUILD = '55';
   if (typeof window !== 'undefined') window.__RASIKH_BUILD = BUILD;
 
   const TITLES = {
@@ -121,6 +121,11 @@
       const s = S.getSubject(parts[1]);
       sub = s ? s.name : '';
     }
+    if (name === 'files') {
+      const s = S.getSubject(parts[1]);
+      title = 'ملفات المادة';
+      sub = s ? (s.emoji + ' ' + s.name) : '';
+    }
     setChrome(name, title, sub, !['today', 'subjects', 'map', 'stats', 'practice'].includes(name));
 
     try {
@@ -128,6 +133,7 @@
         case 'subjects': root.Screens.subjects(); break;
         case 'subject': root.Screens.subject(parts[1], parts[2]); break;
         case 'import': root.Screens.import(parts[1], params); break;
+        case 'files': root.Files.screen(parts[1]); break;
         case 'map': root.Screens.map(); break;
         case 'exam': root.Screens.exam(params); break;
         case 'stats': root.Screens.stats(); break;
@@ -480,16 +486,29 @@
       const v = D.getElementById('view');
       const i = TABS.indexOf(parseHash().name);
       if (!horizontal || i < 0 || Math.abs(ddx) < 45 || Math.abs(ddx) < Math.abs(ddy)) { settle(false); return; }
-      const next = ddx < 0 ? i + 1 : i - 1; /* RTL: سحب لليسار = اللي بعده */
+      /* RTL: التبويب الأول على اليمين — فالصباع لما يمشي لليسار بيكشف اللي على يمينه
+         اللي هو التبويب اللي قبله. الصفحة بتمشي مع الصباع، واللي بيظهر هو جاره. */
+      const next = ddx < 0 ? i - 1 : i + 1;
       if (next < 0 || next >= TABS.length) { settle(true); return; }
       if (v) {
         v.style.transition = 'transform .12s ease-out, opacity .12s ease-out';
         v.style.transform = 'translate3d(' + (ddx < 0 ? -46 : 46) + 'px,0,0)';
         v.style.opacity = '.35';
       }
+      /* الصفحة الجديدة بتدخل من الناحية اللي هي واقفة فيها فعلاً */
+      const enter = ddx < 0 ? 40 : -40;
       const go = () => {
         location.hash = '#/' + TABS[next];
-        if (v) { v.style.transition = ''; v.style.transform = ''; v.style.opacity = ''; v.style.willChange = ''; }
+        if (!v) return;
+        v.style.transition = 'none';
+        v.style.transform = 'translate3d(' + enter + 'px,0,0)';
+        v.style.opacity = '.5';
+        requestAnimationFrame(() => {
+          v.style.transition = 'transform .16s ease-out, opacity .16s ease-out';
+          v.style.transform = '';
+          v.style.opacity = '';
+          setTimeout(() => { v.style.transition = ''; v.style.transform = ''; v.style.opacity = ''; v.style.willChange = ''; }, 200);
+        });
       };
       setTimeout(go, 70);
     }, { passive: true });
