@@ -102,7 +102,7 @@
     '</section>';
 
     /* أدوات اليوم في صف واحد — عشان ميبقوش مدفونين في تقدّمي */
-    h += '<div class="chips" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch">' +
+    h += '<div class="chips" style="gap:6px;margin-bottom:2px">' +
       '<a class="chip" href="#/daily">🗺️ خطتي</a>' +
       '<a class="chip" href="#/time">⏳ وقتي</a>' +
       '<a class="chip" href="#/pretest">🤔 امتحنّي</a>' +
