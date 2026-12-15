@@ -620,10 +620,11 @@
       '<a href="#/exams/' + id + '"><span>🧠</span>ذاكرة</a>' +
       '<a href="#/paper/' + id + '"><span>🖨️</span>ورق</a>' +
       '<a href="#/files/' + id + '"><span>📁</span>ملفات</a>' +
+      '<a href="#/subject/' + id + '/resources"><span>🔎</span>مصادر</a>' +
       '</div>';
 
     h += '<div class="seg" id="subTabs">' +
-      [['cards', 'البطاقات'], ['sources', 'محتوى المادة'], ['map', 'الخريطة']].map((x) =>
+      [['cards', 'البطاقات'], ['sources', 'محتوى المادة'], ['resources', 'مصادر الشرح'], ['map', 'الخريطة']].map((x) =>
         '<button data-t="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>';
 
     if (tab === 'cards') {
@@ -663,6 +664,8 @@
         '<span>' + (x.words || Math.round((x.chars || 0) / 5)) + ' كلمة · ' + (x.cards || 0) + ' بطاقة · ' + U.arDate(x.createdAt) + (x.status === 'draft' ? ' · محفوظة' : '') + '</span></span>' +
         '<button class="icon-btn" data-pretest="' + x.id + '" aria-label="امتحنّي قبل ما أذاكر" style="width:32px;height:32px;color:var(--gold)">؟</button>' +
         '<button class="icon-btn" data-delsrc="' + x.id + '" aria-label="حذف المصدر" style="width:32px;height:32px">' + U.icon('trash', 16) + '</button></div>').join('') + '</div>';
+    } else if (tab === 'resources') {
+      h += root.Resources.tab(id);
     } else {
       h += termMap(id);
       const curve = P.forgettingCurve(id, 7, now);
