@@ -624,7 +624,7 @@
       '</div>';
 
     h += '<div class="seg" id="subTabs">' +
-      [['cards', 'البطاقات'], ['sources', 'محتوى المادة'], ['resources', 'مصادر الشرح'], ['map', 'الخريطة']].map((x) =>
+      [['cards', 'البطاقات'], ['sources', 'محتوى المادة'], ['resources', 'مصادر'], ['map', 'الخريطة']].map((x) =>
         '<button data-t="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>').join('') + '</div>';
 
     if (tab === 'cards') {

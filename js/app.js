@@ -24,7 +24,7 @@
     });
   }
 
-  const BUILD = '56';
+  const BUILD = '57';
   if (typeof window !== 'undefined') window.__RASIKH_BUILD = BUILD;
 
   const TITLES = {
