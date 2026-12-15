@@ -24,7 +24,7 @@
     });
   }
 
-  const BUILD = '45';
+  const BUILD = '46';
   if (typeof window !== 'undefined') window.__RASIKH_BUILD = BUILD;
 
   const TITLES = {
@@ -59,7 +59,7 @@
     exams: ['ذاكرة الامتحانات', 'الدكتور بيجيب إيه'],
     words: ['كلماتي', 'الكلمات اللي وقفت قصادك'],
     repeat: ['المتكرر', 'اللي الدكتور بيعيده'],
-    time: ['الوقت الحقيقي', 'كام ساعة مذاكرة فاضلة فعلاً'],
+    time: ['حاسبة الوقت', 'كام ساعة مذاكرة فاضلة فعلاً'],
     tail: ['اللي قاله في الآخر', 'آخر كل محاضرة'],
     recover: ['استرجاع البيانات', 'اللي محفوظ فعلاً على جهازك'],
     explain: ['اشرحها لنفسك', 'سمّعها بصوتك']
@@ -318,6 +318,99 @@
     } catch (e) {}
   }
 
+  /* ===== السحب بين التبويبات =====
+     في العربي الصفحة بتتقليب من الشمال: السحب لليسار = التبويب اللي بعده.
+     الضغط على التبويبات زي ما هو، والسحب بيتجاهل أي حاجة بتتحرك أفقي بنفسها
+     (شرايط الكروت، خريطة الأسبوع، المشغّل، الرسم) وأي ورقة أو جلسة مفتوحة. */
+  const TABS = ['today', 'subjects', 'practice', 'map', 'stats'];
+
+  function initSwipe() {
+    if (!('ontouchstart' in window)) return;
+    let sx = 0, sy = 0, tracking = false, horizontal = false, decided = false;
+
+    function horizontalScroller(el) {
+      let n = el;
+      for (let i = 0; n && i < 7; i++, n = n.parentElement) {
+        if (n.nodeType !== 1) break;
+        if (n.hasAttribute('data-noswipe')) return true;
+        const tag = n.tagName;
+        if (tag === 'CANVAS' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'VIDEO' || tag === 'IFRAME') return true;
+        if (tag === 'SELECT') return true;
+        let st = null;
+        try { st = getComputedStyle(n); } catch (e) { st = null; }
+        if (st && (st.overflowX === 'auto' || st.overflowX === 'scroll') && n.scrollWidth > n.clientWidth + 4) return true;
+      }
+      return false;
+    }
+
+    function blocked() {
+      const sr = D.getElementById('sheetRoot');
+      if (sr && !sr.hidden) return true;
+      const rn = D.getElementById('runner');
+      if (rn && !rn.hidden) return true;
+      const pr = D.getElementById('printRoot');
+      if (pr && !pr.hidden) return true;
+      return false;
+    }
+
+    D.addEventListener('touchstart', (e) => {
+      tracking = false; horizontal = false; decided = false;
+      if (e.touches.length !== 1) return;
+      if (TABS.indexOf(parseHash().name) < 0) return;
+      if (blocked() || horizontalScroller(e.target)) return;
+      tracking = true;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+    }, { passive: true });
+
+    D.addEventListener('touchmove', (e) => {
+      if (!tracking) return;
+      const dx = e.touches[0].clientX - sx;
+      const dy = e.touches[0].clientY - sy;
+      if (!decided && (Math.abs(dx) > 9 || Math.abs(dy) > 9)) {
+        decided = true;
+        horizontal = Math.abs(dx) > Math.abs(dy) * 1.3;
+        if (!horizontal) { tracking = false; return; }
+      }
+      if (!decided || !horizontal) return;
+      const v = D.getElementById('view');
+      if (!v) return;
+      v.style.transition = 'none';
+      v.style.transform = 'translateX(' + Math.max(-34, Math.min(34, dx / 6)) + 'px)';
+      v.style.opacity = String(1 - Math.min(0.22, Math.abs(dx) / 1000));
+    }, { passive: true });
+
+    D.addEventListener('touchend', (e) => {
+      if (!tracking) return;
+      tracking = false;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - sx;
+      const dy = t.clientY - sy;
+      const v = D.getElementById('view');
+      const back = () => {
+        if (!v) return;
+        v.style.transition = 'transform .16s ease, opacity .16s ease';
+        v.style.transform = '';
+        v.style.opacity = '';
+        setTimeout(() => { if (v) { v.style.transition = ''; } }, 200);
+      };
+      if (!horizontal || Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.2) { back(); return; }
+      const i = TABS.indexOf(parseHash().name);
+      if (i < 0) { back(); return; }
+      const next = dx < 0 ? i + 1 : i - 1; /* RTL: سحب لليسار = اللي بعده */
+      if (next < 0 || next >= TABS.length) { back(); return; }
+      if (v) {
+        v.style.transition = 'transform .15s ease, opacity .15s ease';
+        v.style.transform = 'translateX(' + (dx < 0 ? -36 : 36) + 'px)';
+        v.style.opacity = '.4';
+      }
+      setTimeout(() => {
+        location.hash = '#/' + TABS[next];
+        if (v) { v.style.transition = ''; v.style.transform = ''; v.style.opacity = ''; }
+      }, 120);
+    }, { passive: true });
+  }
+
   function init() {
     try { boot(); } catch (e) {
       logErr('init', (e && e.message) || e, 'init');
@@ -363,6 +456,7 @@
     if (rb) rb.onclick = openReport;
     const vv = D.getElementById('view');
     if (!vv || !vv.children.length) bootFallback('شاشة فاضية');
+    initSwipe();
     setTimeout(checkBuild, 1200);
     setTimeout(ensureShell, 2500);
 

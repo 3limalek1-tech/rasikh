@@ -94,7 +94,7 @@
 
     const line = (label, val, dim) => '<div class="row between" style="padding:9px 0;border-bottom:1px solid var(--line)">' +
       '<span class="small' + (dim ? ' muted' : '') + '">' + label + '</span>' +
-      '<span class="mono small" style="font-weight:800">' + val + '</span></div>';
+      '<span class="mono small" dir="ltr" style="font-weight:800">' + val + '</span></div>';
 
     h += '<div class="section-head"><h2>الحساب</h2></div><section class="card tight">' +
       line('من دلوقتي للامتحان', fmtHours(r.total)) +
