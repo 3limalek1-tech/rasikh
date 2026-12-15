@@ -1256,15 +1256,23 @@
 
     if (!cards.length) {
       const diag = S.status ? S.status() : { status: 'empty' };
+      let h0 = '<div class="stack">';
       if (diag.status === 'error') {
-        view('<div class="empty"><div class="glyph">🧰</div><h3>في حاجة مش مظبوطة</h3>' +
+        h0 += '<div class="empty"><div class="glyph">🧰</div><h3>في حاجة مش مظبوطة</h3>' +
           '<p>في بيانات محفوظة على الجهاز بس التطبيق مش قادر يقراها — دي مش حالة «مفيش محتوى». متعملش أي حاجة تمسح، افتح الاسترجاع وشوف اللي محفوظ.</p>' +
-          '<a class="btn primary" href="#/recover">افتح الاسترجاع</a></div>');
-        return;
+          '<a class="btn primary" href="#/recover">افتح الاسترجاع</a></div>';
+      } else {
+        h0 += '<div class="empty"><div class="glyph">📊</div><h3>مفيش محتوى لسه</h3>' +
+          '<p>الأرقام هنا بتتحرك أول ما تذاكر أول بطاقة. ابدأ بمحاضرة، والتطبيق يحوّلها أسئلة.</p>' +
+          '<a class="btn primary" href="#/subjects">ضيف محتوى</a></div>';
       }
-      view('<div class="empty"><div class="glyph">📊</div><h3>مفيش محتوى لسه</h3>' +
-        '<p>الأرقام هنا بتتحرك أول ما تذاكر أول بطاقة. ابدأ بمحاضرة، والتطبيق يحوّلها أسئلة.</p>' +
-        '<a class="btn primary" href="#/subjects">ضيف محتوى</a></div>');
+      /* الأرقام مش موجودة، لكن الإعدادات والنسخة الاحتياطية ورقم البناء لازم يكونوا موجودين دايماً —
+         قبل كده كانوا بيختفوا كلهم مع أول شاشة فاضية، والشاشة تبقى صفحة واحدة مش بتتحرك */
+      h0 += dataBlock() + settingsBlock() + footerLine();
+      h0 += '</div>';
+      view(h0, (v) => {
+        v.querySelectorAll('[data-set]').forEach((b) => (b.onclick = () => settingAction(b.dataset.set)));
+      });
       return;
     }
 
@@ -1319,43 +1327,54 @@
       row('🔤', 'كلماتي', 'الكلمات اللي وقفت قصادك', 'go:#/words') +
       '</div>';
 
-    const pz = st.profile.persist || {};
-    h += '<div class="section-head"><h2>بياناتك فين</h2></div>' +
-      '<section class="card tight"><div class="small" style="line-height:1.9">' +
-        'كل حاجة — المواد، المحاضرات، البطاقات، تقدمك — متخزنة جوه متصفح الموبايل على الجهاز ده، مفيش سيرفر.<br>' +
-        '• مسح <b>سجل التصفح</b> أو الكوكيز لوحدهم مش بيمسح حاجة.<br>' +
-        '• <b>مسح بيانات الموقع</b> (Clear site data) بيمسح كل حاجة. من كروم: الإعدادات ← الخصوصية والأمان ← مسح بيانات التصفح ← بيانات المواقع، أو الإعدادات ← إعدادات المواقع ← التخزين.' +
-      '</div>' +
-      '<div class="xs muted" style="margin-top:8px">' +
-        (pz.ok
-          ? '✅ المتصفح وافق يحتفظ بالبيانات، فمش هيمسحها لوحده لما مساحة الجهاز تضيق.'
-          : (pz.at ? '⚠️ المتصفح رفض التخزين الدائم — يعني ممكن يمسح البيانات لوحده لو مساحة الجهاز ضاقت. خد نسخة احتياطية بانتظام.' : 'بنسأل المتصفح دلوقتي…')) +
-        (st.profile.lastExport ? '<br>آخر نسخة احتياطية: ' + U.arDate(st.profile.lastExport) + '.' : '<br>لسه مفيش نسخة احتياطية.') +
-      '</div>' +
-      '<button class="btn soft block sm" style="margin-top:10px" data-set="export">نزّل نسخة احتياطية</button></section>';
-    h += '<div class="section-head"><h2>إعدادات</h2></div><div class="list">' +
-      row('🌗', 'الشكل', st.profile.theme === 'light' ? 'نهاري' : 'ليلي', 'theme') +
-      row('🎯', 'هدف النهاردة', st.profile.dailyGoal + ' بطاقة', 'goal') +
-      row('✨', 'بطاقات جديدة كل يوم', String(st.profile.newPerDay), 'newpd') +
-      row('🔊', 'قراءة الأسئلة بصوت', st.profile.tts ? 'مفعّلة' : 'مقفولة', 'tts') +
-      row('📳', 'اهتزاز', st.profile.haptics ? 'مفعّل' : 'مقفول', 'haptics') +
-      row('🌙', 'وضع الليل', st.profile.nightMode ? 'مراجعة بس بعد 1 ص' : 'مقفول', 'night') +
-      row('🌐', 'ترجمة الأسئلة', st.profile.translate ? 'عربي تحت كل سؤال إنجليزي' : 'مقفولة', 'tr') +
-      row('🔒', 'قاموس أونلاين', st.profile.onlineDict ? 'شغال — كلمات بتتبعت لخدمة ترجمة' : 'مقفول — مفيش حاجة بتطلع', 'dict') +
-      row('⏳', 'حد التعب', 'بريك بعد ' + st.profile.energyLimit + ' دقيقة', 'energy') +
-      row('⬇️', 'نسخة احتياطية', 'نزّل ملف بكل بياناتك', 'export') +
-      row('⬆️', 'استرجاع نسخة', 'من ملف', 'import') +
-      row('🧰', 'استرجاع البيانات', 'اللي محفوظ فعلاً على جهازك', 'go:#/recover') +
-      row('🔄', 'تحديث التطبيق', 'لو حاسس إن نسخة قديمة شغالة', 'update') +
-      row('ℹ️', 'عن راسخ', 'إزاي بيشتغل', 'about') +
-      '</div>';
-    h += '<p class="xs muted" style="text-align:center;margin-top:6px">راسخ · بناء ' + (root.App && root.App.BUILD || '') + ' · كل حاجة محفوظة على جهازك · شغال بدون نت</p>';
+    h += dataBlock() + settingsBlock() + footerLine();
     h += '</div>';
 
     view(h, (v) => {
       v.querySelectorAll('[data-card]').forEach((b) => (b.onclick = () => cardSheet(b.dataset.card, () => Screens.stats())));
       v.querySelectorAll('[data-set]').forEach((b) => (b.onclick = () => settingAction(b.dataset.set)));
     });
+
+    function footerLine() {
+      return '<p class="xs muted" style="text-align:center;margin-top:6px">راسخ · بناء ' + (root.App && root.App.BUILD || '') + ' · كل حاجة محفوظة على جهازك · شغال بدون نت</p>';
+    }
+
+    function dataBlock() {
+      const pz = st.profile.persist || {};
+      return '<div class="section-head"><h2>بياناتك فين</h2></div>' +
+        '<section class="card tight"><div class="small" style="line-height:1.9">' +
+          'كل حاجة — المواد، المحاضرات، البطاقات، تقدمك — متخزنة جوه متصفح الموبايل على الجهاز ده، مفيش سيرفر.<br>' +
+          '• مسح <b>سجل التصفح</b> أو الكوكيز لوحدهم مش بيمسح حاجة.<br>' +
+          '• <b>مسح بيانات الموقع</b> (Clear site data) بيمسح كل حاجة. من كروم: الإعدادات ← الخصوصية والأمان ← مسح بيانات التصفح ← بيانات المواقع، أو الإعدادات ← إعدادات المواقع ← التخزين.' +
+        '</div>' +
+        '<div class="xs muted" style="margin-top:8px">' +
+          (pz.ok
+            ? '✅ المتصفح وافق يحتفظ بالبيانات، فمش هيمسحها لوحده لما مساحة الجهاز تضيق.'
+            : (pz.at ? '⚠️ المتصفح رفض التخزين الدائم — يعني ممكن يمسح البيانات لوحده لو مساحة الجهاز ضاقت. خد نسخة احتياطية بانتظام.' : 'بنسأل المتصفح دلوقتي…')) +
+          (st.profile.lastExport ? '<br>آخر نسخة احتياطية: ' + U.arDate(st.profile.lastExport) + '.' : '<br>لسه مفيش نسخة احتياطية.') +
+        '</div>' +
+        '<button class="btn soft block sm" style="margin-top:10px" data-set="export">نزّل نسخة احتياطية</button></section>';
+    }
+
+    function settingsBlock() {
+      return '<div class="section-head"><h2>إعدادات</h2></div><div class="list">' +
+        row('🌗', 'الشكل', st.profile.theme === 'light' ? 'نهاري' : 'ليلي', 'theme') +
+        row('🎯', 'هدف النهاردة', st.profile.dailyGoal + ' بطاقة', 'goal') +
+        row('✨', 'بطاقات جديدة كل يوم', String(st.profile.newPerDay), 'newpd') +
+        row('🔊', 'قراءة الأسئلة بصوت', st.profile.tts ? 'مفعّلة' : 'مقفولة', 'tts') +
+        row('📳', 'اهتزاز', st.profile.haptics ? 'مفعّل' : 'مقفول', 'haptics') +
+        row('🌙', 'وضع الليل', st.profile.nightMode ? 'مراجعة بس بعد 1 ص' : 'مقفول', 'night') +
+        row('🌐', 'ترجمة الأسئلة', st.profile.translate ? 'عربي تحت كل سؤال إنجليزي' : 'مقفولة', 'tr') +
+        row('🔒', 'قاموس أونلاين', st.profile.onlineDict ? 'شغال — كلمات بتتبعت لخدمة ترجمة' : 'مقفول — مفيش حاجة بتطلع', 'dict') +
+        row('⏳', 'حد التعب', 'بريك بعد ' + st.profile.energyLimit + ' دقيقة', 'energy') +
+        row('⬇️', 'نسخة احتياطية', 'نزّل ملف بكل بياناتك', 'export') +
+        row('⬆️', 'استرجاع نسخة', 'من ملف', 'import') +
+        row('🧰', 'استرجاع البيانات', 'اللي محفوظ فعلاً على جهازك', 'go:#/recover') +
+        row('🛠️', 'في مشكلة؟', 'كود بالشاشة والبناء يتبعتلي', 'report') +
+        row('🔄', 'تحديث التطبيق', 'لو حاسس إن نسخة قديمة شغالة', 'update') +
+        row('ℹ️', 'عن راسخ', 'إزاي بيشتغل', 'about') +
+        '</div>';
+    }
 
     function row(ico, title, val, key) {
       return '<button class="lrow" data-set="' + key + '"><span class="ico">' + ico + '</span>' +
@@ -1366,6 +1385,7 @@
   function settingAction(key) {
     const st = S.get();
     if (key.indexOf('go:') === 0) { location.hash = key.slice(3); return; }
+    if (key === 'report') { if (root.App && root.App.openReport) root.App.openReport(); return; }
     if (key === 'dict') {
       const on = !!st.profile.onlineDict;
       U.sheet('<h2>قاموس أونلاين</h2><p class="sub">القاموس اللي جوه التطبيق شغال بدون نت وبيغطي أكتر من 900 كلمة. لو في كلمة مش موجودة، تقدر تخلّي التطبيق يسأل خدمة ترجمة عامة (MyMemory) — بس ساعتها الكلمة بتطلع من جهازك.</p>' +

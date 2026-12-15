@@ -594,3 +594,20 @@ button,.btn,.chip,.lrow,.tab,.ansbtn,.seg button,[role="button"]{min-height:40px
   padding:10px 12px;border-radius:14px;background:#3a1d1d;border:1px solid rgba(255,107,139,.5);color:#ffd9e0;font-size:12px}
 .datawarn b{font-weight:800}
 .datawarn a{margin-inline-start:auto;background:#ff6b8b;color:#210a10;padding:7px 12px;border-radius:10px;font-weight:800;text-decoration:none}
+
+/* ===== رقم البناء فوق + زرار «في مشكلة» ===== */
+.build-pill{font-family:var(--ff-display);font-weight:800;font-size:10.5px;letter-spacing:.2px;
+  padding:5px 9px;border-radius:999px;background:var(--panel);border:1px solid var(--line);
+  color:var(--muted);white-space:nowrap;min-height:0;cursor:pointer}
+.build-pill:active{transform:scale(.96)}
+.icon-btn.report{width:34px;height:34px;min-width:34px;min-height:34px;color:var(--gold);
+  background:rgba(255,200,97,.1);border-color:rgba(255,200,97,.22)}
+.issue-code{font-family:var(--ff-display);font-weight:900;font-size:22px;letter-spacing:1px;text-align:center;
+  padding:12px 10px;border-radius:16px;background:rgba(139,92,255,.12);border:1px dashed rgba(139,92,255,.45);
+  color:var(--txt);direction:ltr;margin-bottom:10px;user-select:all;-webkit-user-select:all}
+.issue-note,.issue-text{width:100%;box-sizing:border-box;border-radius:14px;border:1px solid var(--line);
+  background:rgba(0,0,0,.22);color:var(--txt);padding:10px 12px;font-size:12px;line-height:1.7;
+  font-family:var(--ff-body);resize:vertical}
+.issue-text{margin-top:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;direction:ltr;text-align:left}
+.issue-note:focus,.issue-text:focus{outline:2px solid var(--teal);outline-offset:1px}
+[data-theme="light"] .issue-note,[data-theme="light"] .issue-text{background:rgba(255,255,255,.7)}

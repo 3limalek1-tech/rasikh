@@ -4,7 +4,26 @@
   const D = document;
   const S = root.Store, U = root.UI;
 
-  const BUILD = '39';
+  /* ===== سجل آخر الأخطاء — بيغذي زرار «في مشكلة» ===== */
+  const ERRS = [];
+  function logErr(kind, msg, where) {
+    try {
+      ERRS.push({ t: Date.now(), kind: kind, msg: String(msg == null ? '' : msg).slice(0, 240), where: String(where || '').slice(0, 80) });
+      if (ERRS.length > 12) ERRS.shift();
+    } catch (e) {}
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('error', (e) => {
+      const f = String((e && e.filename) || '').split('/').pop();
+      logErr('error', (e && e.message) || 'خطأ', f + ':' + ((e && e.lineno) || 0));
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      const r = e && e.reason;
+      logErr('promise', (r && r.message) || r || 'وعد فشل', '');
+    });
+  }
+
+  const BUILD = '40';
 
   const TITLES = {
     today: ['النهاردة', ''],
@@ -73,6 +92,13 @@
   }
 
   function route() {
+    /* أي تنقّل بيقفل أي ورقة مفتوحة وبيفكّ قفل السكرول —
+       لو ورقة اتقفلت غلط أو الصفحة اتسابت مقفولة، الشاشة كلها بتتجمد */
+    try {
+      const sr = D.getElementById('sheetRoot');
+      if (sr && !sr.hidden) U.closeSheet();
+    } catch (e) {}
+    if (D.body.style.overflow) D.body.style.overflow = '';
     const { name, parts, params } = parseHash();
     const st = S.get();
     D.documentElement.setAttribute('data-theme', st.profile.theme || 'dark');
@@ -134,6 +160,137 @@
     }
   }
 
+  /* ===== «في مشكلة» — كود قصير بيوصف الشاشة والبناء وآخر خطأ ===== */
+  function screenKey() {
+    const { name } = parseHash();
+    return String(name || 'today').toUpperCase().slice(0, 5);
+  }
+
+  function reportCode() {
+    const key = screenKey();
+    const last = ERRS.length ? ERRS[ERRS.length - 1] : null;
+    const seed = key + BUILD + (last ? last.msg : 'ok');
+    let x = 7;
+    for (let i = 0; i < seed.length; i++) x = (x * 31 + seed.charCodeAt(i)) & 0xffff;
+    return 'R' + BUILD + '-' + key + '-' + (last ? 'E' : 'N') + x.toString(36).toUpperCase().padStart(3, '0').slice(-3);
+  }
+
+  function reportText(note) {
+    const { name, parts, params } = parseHash();
+    const route = '#/' + [name || 'today'].concat(parts.slice(1)).join('/') + (Object.keys(params).length ? '?' + JSON.stringify(params) : '');
+    const title = (D.getElementById('pageTitle') || {}).textContent || '';
+    const vw = Math.round(window.innerWidth), vh = Math.round(window.innerHeight);
+    const dpr = Math.round((window.devicePixelRatio || 1) * 100) / 100;
+    const ua = navigator.userAgent || '';
+    const android = /Android/i.test(ua) ? 'Android' : (/iPhone|iPad/i.test(ua) ? 'iOS' : 'كمبيوتر');
+    const chrome = (ua.match(/Chrome\/(\d+)/) || [])[1] || (ua.match(/Version\/(\d+)/) || [])[1] || '?';
+    const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ? 'نعم' : 'لأ';
+    let diag = { status: '?', counts: null };
+    try { diag = S.status ? S.status() : diag; } catch (e) {}
+    const counts = (diag && diag.counts) || {};
+    const last = ERRS.length ? ERRS[ERRS.length - 1] : null;
+    const pad = (n) => String(n).padStart(2, '0');
+    const t = new Date();
+    const when = t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()) + ' ' + pad(t.getHours()) + ':' + pad(t.getMinutes());
+    const lines = [
+      'راسخ — تقرير مشكلة',
+      'الكود: ' + reportCode(),
+      'البناء: ' + BUILD,
+      'الشاشة: ' + title + ' (' + route + ')',
+      'المقاس: ' + vw + '×' + vh + ' · dpr ' + dpr,
+      'المتصفح: ' + android + ' · Chrome ' + chrome + ' · مثبّت: ' + standalone,
+      'البيانات: ' + (counts.cards == null ? '؟' : counts.cards + ' بطاقة · ' + counts.subjects + ' مادة') + ' · التخزين: ' + (diag.status || '?'),
+      'آخر خطأ: ' + (last ? (last.kind + ': ' + last.msg + (last.where ? ' @' + last.where : '')) : 'مفيش'),
+      'الوقت: ' + when
+    ];
+    if (ERRS.length > 1) lines.push('أخطاء قبلها: ' + ERRS.slice(0, -1).map((e) => e.kind + ':' + e.msg).join(' | '));
+    if (note) lines.push('ملاحظتي: ' + note);
+    return lines.join('\n');
+  }
+
+  function copyText(txt) {
+    const fallback = () => {
+      try {
+        const ta = D.createElement('textarea');
+        ta.value = txt;
+        ta.setAttribute('readonly', 'readonly');
+        ta.style.position = 'fixed';
+        ta.style.top = '-1000px';
+        ta.style.opacity = '0';
+        D.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, txt.length);
+        const ok = D.execCommand('copy');
+        ta.remove();
+        return ok;
+      } catch (e) { return false; }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(txt).then(() => true).catch(fallback);
+    }
+    return Promise.resolve(fallback());
+  }
+
+  function openReport() {
+    const code = reportCode();
+    const body = U.sheet(
+      '<h2>في مشكلة؟</h2>' +
+      '<p class="sub">مش محتاج تشرح حاجة. الكود ده فيه الشاشة اللي انت فيها ورقم البناء وآخر خطأ — ابعتهولي زي ما هو وأنا أعرف أوصل للمشكلة.</p>' +
+      '<div class="issue-code" id="issueCode">' + U.esc(code) + '</div>' +
+      '<textarea id="issueNote" class="issue-note" rows="2" placeholder="لو عايز، اكتب في سطر إيه اللي حصل"></textarea>' +
+      '<textarea id="issueText" class="issue-text" readonly rows="7">' + U.esc(reportText('')) + '</textarea>' +
+      '<div class="row" style="gap:8px;margin-top:10px">' +
+        '<button class="btn primary grow" data-x="copycode">انسخ الكود</button>' +
+        '<button class="btn soft grow" data-x="copyall">انسخ التقرير كله</button>' +
+      '</div>' +
+      '<p class="xs muted" style="margin-top:10px;line-height:1.7">لو الكود لوحده مش كفاية، التقرير فيه تفاصيل أكتر. مفيش حاجة بتتبعت لوحدها — كل ده على جهازك لحد ما تبعته.</p>',
+      { after: (b) => {
+        const note = b.querySelector('#issueNote');
+        const txt = b.querySelector('#issueText');
+        const refresh = () => { txt.value = reportText((note.value || '').trim()); };
+        note.addEventListener('input', refresh);
+        b.querySelector('[data-x="copycode"]').onclick = () => copyText(code).then((ok) => U.toast(ok ? 'الكود اتنسخ' : 'انسخه بإيدك من فوق'));
+        b.querySelector('[data-x="copyall"]').onclick = () => { refresh(); copyText(txt.value).then((ok) => U.toast(ok ? 'التقرير اتنسخ' : 'علّم على النص وانسخه')); };
+      } }
+    );
+    return body;
+  }
+
+  /* ===== تحديث النسخة: بنسأل عن رقم البناء الحقيقي، مش بنستنى كاش ===== */
+  let buildCheckedAt = 0;
+  async function dropShell() {
+    try {
+      if (navigator.serviceWorker) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+      if (root.caches) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+    } catch (e) {}
+  }
+  async function checkBuild() {
+    if (Date.now() - buildCheckedAt < 15000) return;
+    buildCheckedAt = Date.now();
+    try {
+      const res = await fetch('build.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!res || !res.ok) return;
+      const j = await res.json();
+      const latest = String((j && j.build) || '');
+      if (!latest || latest === BUILD) return;
+      const run = D.getElementById('runner');
+      if (run && !run.hidden) return; /* مش بنقطع جلسة مذاكرة */
+      const guard = 'rasikh.upd.' + latest;
+      try {
+        if (sessionStorage.getItem(guard)) return;
+        sessionStorage.setItem(guard, '1');
+      } catch (e) {}
+      await dropShell();
+      location.reload();
+    } catch (e) {}
+  }
+
   function init() {
     S.load();
     /* نخلي المتصفح يحتفظ بالبيانات بدل ما يمسحها لو الجهاز ضاق — ونسجّل النتيجة بصدق */
@@ -163,6 +320,13 @@
     window.addEventListener('hashchange', route);
     route();
 
+    /* رقم البناء ظاهر فوق من غير سكرول، والزرار اللي جنبه بيفتح «في مشكلة» من أي شاشة */
+    const bp = D.getElementById('buildPill');
+    if (bp) { bp.textContent = 'بناء ' + BUILD; bp.onclick = openReport; }
+    const rb = D.getElementById('reportBtn');
+    if (rb) rb.onclick = openReport;
+    setTimeout(checkBuild, 1200);
+
     // لو في بيانات محفوظة مش مقروءة، بانر ثابت + شاشة استرجاع
     const diag = S.status ? S.status() : null;
     if (diag && diag.status === 'error') {
@@ -180,15 +344,16 @@
     // service worker
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').then((reg) => {
+        navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+          try { reg.update(); } catch (e) {}
           reg.addEventListener('updatefound', () => {
             const nw = reg.installing;
             if (!nw) return;
             nw.addEventListener('statechange', () => {
               if (nw.state === 'installed' && navigator.serviceWorker.controller) {
                 // a new version is ready: take over and reload once
-                if (!sessionStorage.getItem('rasikh.reloaded')) {
-                  sessionStorage.setItem('rasikh.reloaded', '1');
+                if (sessionStorage.getItem('rasikh.reloaded') !== BUILD) {
+                  sessionStorage.setItem('rasikh.reloaded', BUILD);
                   nw.postMessage('skip-waiting');
                   setTimeout(() => location.reload(), 400);
                 }
@@ -231,15 +396,17 @@
 
     // keep the day fresh when the app comes back
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden || document.getElementById('runner')) return;
+      const run = document.getElementById('runner');
+      if (document.hidden || (run && !run.hidden)) return;
       // شاشة الاستيراد بتبني نفسها من حالتها المحفوظة، ومش محتاجة تتعرّض
       // لإعادة رسم وهي بتقرا ملف — الرجوع من شاشة اختيار الملفات كان بيعيد رسمها
       if (parseHash().name === 'import') return;
       route();
+      checkBuild();
     });
   }
 
-  root.App = { route, init, parseHash, BUILD };
+  root.App = { route, init, parseHash, BUILD, openReport, checkBuild };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })(typeof window !== 'undefined' ? window : globalThis);

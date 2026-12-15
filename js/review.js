@@ -86,6 +86,7 @@
       '<div class="runner-head">' +
         '<button class="icon-btn" data-act="quit" aria-label="إنهاء الجلسة" style="width:34px;height:34px">' +
           '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+        '<button class="icon-btn" data-act="report" aria-label="في مشكلة" title="في مشكلة" style="width:34px;height:34px;color:var(--gold)">!</button>' +
         '<span class="grow" id="runLabel">' + Math.min(S0.done + 1, S0.total + S0.requeued) + ' / ' + (S0.total + S0.requeued) + '</span>' +
         '<span class="dot"></span>' +
         '<span id="runTime">' + U.mins((Date.now() - S0.startedAt) / 60000) + '</span>' +
@@ -156,6 +157,8 @@
     el.querySelector('[data-act="type"]').onclick = () => typeMode();
     el.querySelector('[data-act="say"]').onclick = () => U.speak(currentCard().q.replace(/⬜+/g, ' فراغ '));
     el.querySelector('[data-act="quit"]').onclick = () => confirmQuit();
+    const rep = el.querySelector('[data-act="report"]');
+    if (rep) rep.onclick = () => { if (root.App && root.App.openReport) root.App.openReport(); };
     const trBtn = el.querySelector('[data-act="tr"]');
     if (trBtn) trBtn.onclick = () => toggleTr();
     const qEl = D.getElementById('qtext');

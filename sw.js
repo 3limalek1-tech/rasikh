@@ -1,5 +1,5 @@
-/* راسخ — service worker */
-const VERSION = 'rasikh-v39';
+/* راسخ — service worker (بناء 40) */
+const VERSION = 'rasikh-v40';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/styles.css',
@@ -14,6 +14,9 @@ const SHELL = [
   './icons/favicon.svg', './icons/icon-192.png', './icons/icon-512.png'
 ];
 
+/* الكاش بيتكتب مرة واحدة بس: وقت التثبيت، وكل ملف بيتجاب من النت وقتها.
+   مفيش أي كتابة في الكاش بعد كده — عشان مستحيل يبقى في الكاش ملفات من نسختين
+   مختلفتين في نفس الوقت (ده اللي كان بيخلي التطبيق يقرا app.js قديم مع screens.js جديد). */
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(VERSION);
@@ -35,29 +38,33 @@ self.addEventListener('message', (e) => {
 });
 
 /* ===== استراتيجية الجلب =====
-   الشل كله من الكاش فورًا (بداية سريعة)، والصفحة نفسها بتتحدث في الخلفية.
-   النسخة الجديدة بتوصل عن طريق تغيير رقم VERSION في الملف ده: المتصفح بيلاحظ
-   إن sw.js اتغير، بيثبّت نسخة جديدة، بيمسح الكاش القديم، والتطبيق بيعمل reload
-   مرة واحدة. يعني التحديث مش محتاج نت في كل فتحة. */
+   الشل من الكاش فورًا (بداية سريعة بدون نت)، والنسخة الجديدة بتوصل عن طريق تغيير
+   رقم VERSION: المتصفح بيلاحظ إن sw.js اتغير، بيثبّت نسخة جديدة (بكاش جديد كامل)،
+   بيمسح الكاش القديم، والتطبيق بيعمل reload مرة واحدة.
+   أي طلب بـ cache:'no-store' (زي build.json) بيعدي للنت على طول بدون كاش. */
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
 
-  if (req.mode === 'navigate') {
-    const net = fetch(req, { cache: 'no-store' }).then((res) => {
-      if (res && res.ok) caches.open(VERSION).then((c) => c.put('./index.html', res.clone()));
-      return res;
-    }).catch(() => null);
-    e.waitUntil(net.catch(() => {}));
-    e.respondWith((async () => (await caches.match('./index.html', { ignoreSearch: true })) || (await net) || Response.error())());
+  if (req.cache === 'no-store') {
+    e.respondWith(fetch(req).catch(() => Response.error()));
     return;
   }
 
-  const net = fetch(req).then((res) => {
-    if (res && res.ok) caches.open(VERSION).then((c) => c.put(req, res.clone()));
-    return res;
-  }).catch(() => null);
-  e.respondWith((async () => (await caches.match(req, { ignoreSearch: true })) || (await net) || Response.error())());
+  if (req.mode === 'navigate') {
+    e.respondWith((async () => {
+      const hit = await caches.match('./index.html', { ignoreSearch: true });
+      if (hit) return hit;
+      try { return await fetch(req, { cache: 'no-store' }); } catch (err) { return Response.error(); }
+    })());
+    return;
+  }
+
+  e.respondWith((async () => {
+    const hit = await caches.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    try { return await fetch(req); } catch (err) { return Response.error(); }
+  })());
 });
