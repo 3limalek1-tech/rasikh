@@ -616,6 +616,7 @@
           '<a class="btn ghost grow sm" href="#/repeat/' + id + '">🔁 المتكرر</a>' +
           '<a class="btn ghost grow sm" href="#/tail/' + id + '">⏭️ آخره</a>' +
         '</div>' +
+        (srcs.some((x) => st.cards.some((c) => c.sourceId === x.id)) ? '<button class="btn block soft" style="margin-top:8px" data-pretest-first="' + id + '">🤔 امتحنّي قبل ما أذاكر</button>' : '') +
         '<button class="btn block ghost" style="margin-top:8px" data-act="share">' + U.icon('download', 18) + ' شارك المادة مع زميل</button>' +
         '<p class="xs muted" style="margin-top:6px">بتنزّل ملف صغير فيه بطاقات المادة. زميلك يفتح راسخ ويستورد نفس الملف — من غير حساب ولا سيرفر.</p>';
       if (!srcs.length) h += '<div class="empty"><div class="glyph">📄</div><h3>مفيش محتوى محفوظ</h3><p>أي محاضرة تحمّلها أو تلصقها بتتحفظ هنا لوحدها — حتى لو مسحت التطبيق من الذاكرة، مش هتحتاج ترفعها تاني.</p>' +
@@ -624,6 +625,7 @@
         '<div class="list">' + srcs.slice().reverse().map((x) =>
         '<div class="lrow" data-src="' + x.id + '"><span class="ico">📄</span><span class="t"><b>' + esc(x.title) + '</b>' +
         '<span>' + (x.words || Math.round((x.chars || 0) / 5)) + ' كلمة · ' + (x.cards || 0) + ' بطاقة · ' + U.arDate(x.createdAt) + (x.status === 'draft' ? ' · محفوظة' : '') + '</span></span>' +
+        '<button class="icon-btn" data-pretest="' + x.id + '" aria-label="امتحنّي قبل ما أذاكر" style="width:32px;height:32px;color:var(--gold)">؟</button>' +
         '<button class="icon-btn" data-delsrc="' + x.id + '" aria-label="حذف المصدر" style="width:32px;height:32px">' + U.icon('trash', 16) + '</button></div>').join('') + '</div>';
     } else {
       h += termMap(id);
@@ -654,8 +656,14 @@
         setTimeout(() => URL.revokeObjectURL(a.href), 4000);
         U.toast('الملف اتنزل — ابعته لزميلك');
       };
+      v.querySelectorAll('[data-pretest]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); location.hash = '#/pretest/' + b.dataset.pretest; }));
+      const pf = v.querySelector('[data-pretest-first]');
+      if (pf) pf.onclick = () => {
+        const first = st.sources.filter((x) => x.subjectId === pf.dataset.pretestFirst && st.cards.some((c) => c.sourceId === x.id)).slice(-1)[0];
+        if (first) location.hash = '#/pretest/' + first.id;
+      };
       v.querySelectorAll('[data-src]').forEach((row) => (row.onclick = (e) => {
-        if (e.target.closest('[data-delsrc]')) return;
+        if (e.target.closest('[data-delsrc]') || e.target.closest('[data-pretest]')) return;
         location.hash = '#/import/' + id + '?src=' + row.dataset.src;
       }));
       v.querySelectorAll('[data-delsrc]').forEach((b) => (b.onclick = () => {

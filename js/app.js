@@ -24,7 +24,7 @@
     });
   }
 
-  const BUILD = '47';
+  const BUILD = '48';
   if (typeof window !== 'undefined') window.__RASIKH_BUILD = BUILD;
 
   const TITLES = {
@@ -61,6 +61,7 @@
     repeat: ['المتكرر', 'اللي الدكتور بيعيده'],
     time: ['حاسبة الوقت', 'كام ساعة مذاكرة فاضلة فعلاً'],
     daily: ['خريطة الطريق', 'جملة واحدة كل يوم'],
+    pretest: ['امتحنّي قبل ما أذاكر', 'اسأل نفسك قبل ما تقرا'],
     tail: ['اللي قاله في الآخر', 'آخر كل محاضرة'],
     recover: ['استرجاع البيانات', 'اللي محفوظ فعلاً على جهازك'],
     explain: ['اشرحها لنفسك', 'سمّعها بصوتك']
@@ -154,6 +155,7 @@
         case 'repeat': root.Lecture.repeat(parts[1]); break;
         case 'time': root.TimeReal.screen(parts[1]); break;
         case 'daily': root.Daily.screen(); break;
+        case 'pretest': root.Pretest.screen(parts[1]); break;
         case 'tail': root.Lecture.tail(parts[1]); break;
         case 'recover': root.Screens.recover(); break;
         case 'explain': root.Practice.explain(parts[1]); break;
