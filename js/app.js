@@ -4,7 +4,7 @@
   const D = document;
   const S = root.Store, U = root.UI;
 
-  const BUILD = '35';
+  const BUILD = '36';
 
   const TITLES = {
     today: ['النهاردة', ''],
@@ -37,6 +37,8 @@
     road: ['طريق المنهج', 'انت فين وفاضل كام'],
     exams: ['ذاكرة الامتحانات', 'الدكتور بيجيب إيه'],
     words: ['كلماتي', 'الكلمات اللي وقفت قصادك'],
+    repeat: ['المتكرر', 'اللي الدكتور بيعيده'],
+    tail: ['اللي قاله في الآخر', 'آخر كل محاضرة'],
     explain: ['اشرحها لنفسك', 'سمّعها بصوتك']
   };
 
@@ -118,6 +120,8 @@
         case 'road': root.Insight.road(parts[1]); break;
         case 'exams': root.Insight.examMemory(parts[1]); break;
         case 'words': root.Insight.words(); break;
+        case 'repeat': root.Lecture.repeat(parts[1]); break;
+        case 'tail': root.Lecture.tail(parts[1]); break;
         case 'explain': root.Practice.explain(parts[1]); break;
         default: root.Screens.today();
       }

@@ -111,6 +111,7 @@
        لحد ما التثبيت يتقفل. ولو الامتحان قرب، مكان التنبيه للامتحان. */
     const examSoon = !!(nextExam && (nextExam.examAt - now) < 48 * 3600000);
     const instEligible = !st.profile.installDismissed && !matchMedia('(display-mode: standalone)').matches;
+    if (root.Lecture) h += root.Lecture.tenCard();
     h += installCard(st, !examSoon);
     h += backupBlock(st, !examSoon && !instEligible);
 
@@ -193,6 +194,8 @@
         }
         root.Review.start({});
       };
+      const tb = v.querySelector('[data-act="ten"]');
+      if (tb) tb.onclick = () => root.Lecture.startTen();
       const ib = v.querySelector('[data-act="install"]');
       if (ib) ib.onclick = async () => {
         const p = root.App && root.App.deferredInstall;
@@ -537,6 +540,10 @@
     } else if (tab === 'sources') {
       const srcs = st.sources.filter((x) => x.subjectId === id);
       h += '<button class="btn block soft" data-act="import">' + U.icon('plus', 18) + ' استورد محاضرة أو ملزمة</button>' +
+        '<div class="row" style="gap:8px;margin-top:8px">' +
+          '<a class="btn ghost grow sm" href="#/repeat/' + id + '">🔁 المتكرر</a>' +
+          '<a class="btn ghost grow sm" href="#/tail/' + id + '">⏭️ آخره</a>' +
+        '</div>' +
         '<button class="btn block ghost" style="margin-top:8px" data-act="share">' + U.icon('download', 18) + ' شارك المادة مع زميل</button>' +
         '<p class="xs muted" style="margin-top:6px">بتنزّل ملف صغير فيه بطاقات المادة. زميلك يفتح راسخ ويستورد نفس الملف — من غير حساب ولا سيرفر.</p>';
       if (!srcs.length) h += '<div class="empty"><div class="glyph">📄</div><h3>مفيش محتوى محفوظ</h3><p>أي محاضرة تحمّلها أو تلصقها بتتحفظ هنا لوحدها — حتى لو مسحت التطبيق من الذاكرة، مش هتحتاج ترفعها تاني.</p>' +
