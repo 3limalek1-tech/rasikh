@@ -44,6 +44,31 @@
       '</div></section>';
   }
 
+  /* بطاقة تفعيل الإشعارات — مرة واحدة، ووقت ما يكون في بطاقات فعلًا */
+  function notifyCard(st, allow) {
+    if (!allow) return '';
+    if (!root.Notify) return '';
+    if (st.profile.notifyAsked) return '';
+    if (!st.cards.length) return '';
+    const s = root.Notify.state();
+    if (s.perm === 'granted' || s.perm === 'denied' || s.perm === 'unsupported') return '';
+    if (s.ios && !s.standalone) {
+      return '<section class="card tight" style="border-color:rgba(255,200,97,.35);background:rgba(255,200,97,.07)">' +
+        '<div class="row between" style="gap:10px;align-items:center">' +
+          '<div style="flex:1"><b class="small">إشعارات على الآيفون</b>' +
+          '<div class="xs muted" style="margin-top:2px">ضيف راسخ للشاشة الرئيسية الأول (مشاركة ← إضافة إلى الشاشة الرئيسية)، وبعدها تقدر تفعّل الإشعارات.</div></div>' +
+          '<button class="icon-btn" data-act="ntdismiss" aria-label="مش دلوقتي" style="flex:0 0 auto">✕</button>' +
+        '</div></section>';
+    }
+    return '<section class="card tight" style="border-color:rgba(94,234,212,.35);background:rgba(94,234,212,.06)">' +
+      '<div class="row between" style="gap:10px;align-items:center">' +
+        '<div style="flex:1"><b class="small">أذكّرك بالمراجعة؟</b>' +
+        '<div class="xs muted" style="margin-top:2px">إشعار محلي من جهازك لما تكون في مراجعة مستحقة أو امتحان قرب. مفيش سيرفر ومفيش حساب.</div></div>' +
+        '<button class="btn sm primary" data-act="nton" style="flex:0 0 auto">فعّل</button>' +
+        '<button class="icon-btn" data-act="ntdismiss" aria-label="مش دلوقتي" style="flex:0 0 auto">✕</button>' +
+      '</div></section>';
+  }
+
   function downloadBackup() {
     const st = S.get();
     const blob = new Blob([S.exportJSON()], { type: 'application/json' });
@@ -123,6 +148,7 @@
     const instEligible = !st.profile.installDismissed && !matchMedia('(display-mode: standalone)').matches;
     if (root.Lecture) h += root.Lecture.tenCard();
     h += installCard(st, !examSoon);
+    h += notifyCard(st, !examSoon && !instEligible);
     h += backupBlock(st, !examSoon && !instEligible);
 
     if (nextExam) {
@@ -215,6 +241,16 @@
         root.App.deferredInstall = null;
         root.App.route();
       };
+      v.querySelectorAll('[data-act="nton"]').forEach((b) => (b.onclick = async () => {
+        const r = await root.Notify.ask();
+        U.toast(r === 'granted' ? 'تمام — هذكّرك بالمراجعة والامتحانات' : 'الإشعارات ما اتفعّلتش — تقدر تفعّلها من تقدّمي');
+        Screens.today();
+      }));
+      v.querySelectorAll('[data-act="ntdismiss"]').forEach((b) => (b.onclick = () => {
+        S.get().profile.notifyAsked = true;
+        S.save();
+        Screens.today();
+      }));
       const idb = v.querySelector('[data-act="installdismiss"]');
       if (idb) idb.onclick = () => { S.get().profile.installDismissed = true; S.save(); root.App.route(); };
       const bk = v.querySelector('[data-act="backup"]');
@@ -1416,6 +1452,7 @@
         row('🌗', 'الشكل', st.profile.theme === 'light' ? 'نهاري' : 'ليلي', 'theme') +
         row('🎯', 'هدف النهاردة', st.profile.dailyGoal + ' بطاقة', 'goal') +
         row('✨', 'بطاقات جديدة كل يوم', String(st.profile.newPerDay), 'newpd') +
+        row('🔔', 'الإشعارات', (root.Notify ? root.Notify.label() : 'مقفولة'), 'notify') +
         row('🔊', 'قراءة الأسئلة بصوت', st.profile.tts ? 'مفعّلة' : 'مقفولة', 'tts') +
         row('📳', 'اهتزاز', st.profile.haptics ? 'مفعّل' : 'مقفول', 'haptics') +
         row('🌙', 'وضع الليل', st.profile.nightMode ? 'مراجعة بس بعد 1 ص' : 'مقفول', 'night') +
@@ -1441,6 +1478,7 @@
     const st = S.get();
     if (key.indexOf('go:') === 0) { location.hash = key.slice(3); return; }
     if (key === 'report') { if (root.App && root.App.openReport) root.App.openReport(); return; }
+    if (key === 'notify') { if (root.Notify) root.Notify.sheet(); return; }
     if (key === 'dict') {
       const on = !!st.profile.onlineDict;
       U.sheet('<h2>قاموس أونلاين</h2><p class="sub">القاموس اللي جوه التطبيق شغال بدون نت وبيغطي أكتر من 900 كلمة. لو في كلمة مش موجودة، تقدر تخلّي التطبيق يسأل خدمة ترجمة عامة (MyMemory) — بس ساعتها الكلمة بتطلع من جهازك.</p>' +

@@ -24,7 +24,7 @@
     });
   }
 
-  const BUILD = '59';
+  const BUILD = '60';
   if (typeof window !== 'undefined') window.__RASIKH_BUILD = BUILD;
 
   const TITLES = {
@@ -679,6 +679,24 @@
     if (!st.subjects.length && !st.profile.onboarded) {
       // Screens.today already renders the first-run screen
     }
+
+    /* الإشعارات المحلية: نعيد ضبط المؤقتات كل مرة الصفحة ترجع للواجهة،
+       لأن المتصفح بيوقف المؤقتات وهي في الخلفية. */
+    try {
+      if (root.Notify) {
+        root.Notify.arm();
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) { try { root.Notify.arm(); } catch (e) {} }
+        });
+        window.addEventListener('focus', () => { try { root.Notify.arm(); } catch (e) {} });
+        if (navigator.serviceWorker) {
+          navigator.serviceWorker.addEventListener('message', (ev) => {
+            const d = ev.data || {};
+            if (d && d.go) { try { location.hash = d.go; route(); } catch (e) {} }
+          });
+        }
+      }
+    } catch (e) {}
 
     // service worker
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
