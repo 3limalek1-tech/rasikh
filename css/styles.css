@@ -618,3 +618,21 @@ button,.btn,.chip,.lrow,.tab,.ansbtn,.seg button,[role="button"]{min-height:40px
 [data-theme="light"] .heat i.l3{background:rgba(109,63,240,.7)}
 [data-theme="light"] .bar,[data-theme="light"] .runner-bar{background:rgba(20,12,50,.12)}
 [data-theme="light"] .ring circle:first-of-type{stroke:rgba(20,12,50,.12)}
+
+/* ===== الوضع النهاري: أسطح كانت أبيض-على-أبيض ===== */
+[data-theme="light"] .badge,
+[data-theme="light"] .key,
+[data-theme="light"] .key.num,
+[data-theme="light"] .ansbtn,
+[data-theme="light"] .reason,
+[data-theme="light"] .seg{background:rgba(20,12,50,.06)}
+[data-theme="light"] .switch:not(.on){background:rgba(20,12,50,.16)}
+[data-theme="light"] .lrow:active,
+[data-theme="light"] .reason:active{background:rgba(20,12,50,.08)}
+[data-theme="light"] .plan-card.brk{background:rgba(20,12,50,.03)}
+[data-theme="light"] .empty{background:rgba(20,12,50,.02)}
+[data-theme="light"] .typein{background:rgba(20,12,50,.05)}
+[data-theme="light"] .ansbtn.on{background:rgba(139,92,255,.18);color:var(--txt)}
+
+/* سهم الصفوف: كان صغير جدًا ومقلوب الاتجاه في RTL */
+.lrow .end.chev{font-size:15px;line-height:1;transform:scaleX(-1);opacity:.8}
