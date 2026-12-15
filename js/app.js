@@ -23,7 +23,7 @@
     });
   }
 
-  const BUILD = '41';
+  const BUILD = '42';
 
   const TITLES = {
     today: ['النهاردة', ''],
@@ -258,6 +258,18 @@
 
   /* ===== تحديث النسخة: بنسأل عن رقم البناء الحقيقي، مش بنستنى كاش ===== */
   let buildCheckedAt = 0;
+  /* لو الكاش اتفضّى والسيرفس وركر لسه مسيطر، التطبيق بيقوله يعيد تعبئته —
+     من غير كده كان بيفضل شغال بس من غير نسخة أوفلاين لحد البناء اللي بعده */
+  async function ensureShell() {
+    try {
+      if (!navigator.serviceWorker || !navigator.serviceWorker.ready) return;
+      const reg = await navigator.serviceWorker.ready;
+      if (!reg || !reg.active) return;
+      const keys = root.caches ? await caches.keys() : [];
+      if (!keys.length) reg.active.postMessage('rewarm');
+    } catch (e) {}
+  }
+
   async function dropShell() {
     try {
       if (navigator.serviceWorker) {
@@ -326,6 +338,7 @@
     const rb = D.getElementById('reportBtn');
     if (rb) rb.onclick = openReport;
     setTimeout(checkBuild, 1200);
+    setTimeout(ensureShell, 2500);
 
     // لو في بيانات محفوظة مش مقروءة، بانر ثابت + شاشة استرجاع
     const diag = S.status ? S.status() : null;
@@ -366,6 +379,7 @@
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (refreshed) return;
         refreshed = true;
+        ensureShell();
       });
     }
 

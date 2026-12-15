@@ -1,5 +1,5 @@
-/* راسخ — service worker (بناء 41) */
-const VERSION = 'rasikh-v41';
+/* راسخ — service worker (بناء 42) */
+const VERSION = 'rasikh-v42';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/styles.css',
@@ -17,10 +17,14 @@ const SHELL = [
 /* الكاش بيتكتب مرة واحدة بس: وقت التثبيت، وكل ملف بيتجاب من النت وقتها.
    مفيش أي كتابة في الكاش بعد كده — عشان مستحيل يبقى في الكاش ملفات من نسختين
    مختلفتين في نفس الوقت (ده اللي كان بيخلي التطبيق يقرا app.js قديم مع screens.js جديد). */
+async function fillShell() {
+  const c = await caches.open(VERSION);
+  await Promise.allSettled(SHELL.map((u) => c.add(new Request(u, { cache: 'reload' }))));
+}
+
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
-    const c = await caches.open(VERSION);
-    await Promise.allSettled(SHELL.map((u) => c.add(new Request(u, { cache: 'reload' }))));
+    await fillShell();
     await self.skipWaiting();
   })());
 });
@@ -35,6 +39,9 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('message', (e) => {
   if (e.data === 'skip-waiting') self.skipWaiting();
+  /* الكاش ممكن يكون اتفضّى (تحديث يدوي أو تصفير) والسيرفس وركر لسه شغال —
+     ساعتها التطبيق بيطلب منه يعيد تعبئة الشل، وإلا كان هيفضل من غير نسخة أوفلاين */
+  if (e.data === 'rewarm') e.waitUntil(fillShell());
 });
 
 /* ===== استراتيجية الجلب =====
